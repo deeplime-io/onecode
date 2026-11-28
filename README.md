@@ -12,6 +12,9 @@
 
 ---
 
+> **1.x is in maintenance.** 1.3.0 is the last 1.x feature release and the last one for the legacy OneCode Cloud.
+> The 1.3.x line receives security fixes only, until 30 June 2027. See [SECURITY.md](https://github.com/deeplime-io/onecode/security/policy).
+
 OneCode, your gateway to Python application deployment on the Cloud!
 Pssst, if you're not into rolling out your App but simply using them, check out the [OneCode Cloud user doc](https://deeplime-io.github.io/onecode/1.0.0/user_doc).
 
@@ -217,7 +220,7 @@ for your patience on that one.
 
 ## :wave: Getting Help
 
-Security reports go through [private vulnerability reporting](https://github.com/deeplime-io/onecode/security/advisories/new). See [SECURITY.md](https://github.com/deeplime-io/onecode/security/policy). Security fixes are published for the maintained `1.x` line.
+Security reports go through [private vulnerability reporting](https://github.com/deeplime-io/onecode/security/advisories/new). See [SECURITY.md](https://github.com/deeplime-io/onecode/security/policy). Security fixes are published for the 1.3.x line until 30 June 2027.
 
 Issues labeled [`cra-vulnerability`](https://github.com/deeplime-io/onecode/issues?q=is%3Aissue+is%3Aopen+label%3Acra-vulnerability) come from the dependency scan. They are not the place to disclose a new flaw.
 
