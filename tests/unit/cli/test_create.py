@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from onecode.cli.create import create
+from onecode.cli.create import create, onecode_requirement
 from tests.utils.app import _clean_folder, _generate_app_name
 
 
@@ -30,7 +30,7 @@ def test_create_success():
         assert f.readline() == f'# {app_name}\n'
 
     with open(os.path.join(path, 'requirements.txt')) as f:
-        assert f.read() == 'onecode>=2,<3\n'
+        assert f.read() == f'{onecode_requirement()}\n'
 
     with open(os.path.join(path, 'main.py')) as f:
         main_py = f.read()
@@ -39,6 +39,17 @@ def test_create_success():
     assert 'onecode.main(run)' in main_py
 
     _clean_folder(app_folder)
+
+
+@pytest.mark.parametrize('version, requirement', [
+    ('2.0.0', 'onecode>=2,<3'),
+    ('2.1', 'onecode>=2,<3'),
+    ('2.0.0rc1', 'onecode>=2.0.0rc1,<3'),
+    ('2.1.0b2', 'onecode>=2.1.0b2,<3'),
+    ('2.1.0.dev1', 'onecode>=2.1.0.dev1,<3'),
+])
+def test_requirement_names_a_pre_release(version, requirement):
+    assert onecode_requirement(version) == requirement
 
 
 def test_create_failure_existing_app():
