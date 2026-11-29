@@ -4,7 +4,7 @@ import shutil
 import pytest
 
 from onecode import FileFilter, FileInput, Mode, Project
-from tests.utils.flow_cli import _clean_flow, _generate_csv_file, _generate_flow_name
+from tests.utils.app import _clean_folder, _generate_app_name, _generate_csv_file
 from tests.utils.format import strip
 
 
@@ -25,8 +25,8 @@ def test_console_single_file_input():
 
 
 def test_execute_single_file_input_single_selection():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file = _generate_csv_file(folder_path, 'test.csv')
@@ -57,8 +57,8 @@ def test_execute_single_file_input_single_selection():
 
 
 def test_execute_single_file_input_multiple_selection():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file = _generate_csv_file(folder_path, 'test.csv')
@@ -91,8 +91,8 @@ def test_execute_single_file_input_multiple_selection():
 
 
 def test_execute_multiple_file_input_single_selection():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file_1 = _generate_csv_file(folder_path, 'test1.csv')
@@ -118,8 +118,8 @@ def test_execute_multiple_file_input_single_selection():
 
 
 def test_execute_multiple_file_input_multiple_selection():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file_1 = _generate_csv_file(folder_path, 'test1.csv')
@@ -233,8 +233,8 @@ def test_execute_invalid_dir_file_input_multiple_selection():
 
 
 def test_execute_invalid_single_file_input_single_selection():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file = _generate_csv_file(folder_path, 'test.csv')
@@ -258,8 +258,8 @@ def test_execute_invalid_single_file_input_single_selection():
 
 
 def test_execute_invalid_single_file_input_multiple_selection():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file = _generate_csv_file(folder_path, 'test.csv')
@@ -285,8 +285,8 @@ def test_execute_invalid_single_file_input_multiple_selection():
 
 
 def test_execute_invalid_multiple_file_input_single_selection():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file_1 = _generate_csv_file(folder_path, 'test1.csv')
@@ -318,8 +318,8 @@ def test_execute_invalid_multiple_file_input_single_selection():
 
 
 def test_execute_invalid_multiple_file_input_multiple_selection():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file_1 = _generate_csv_file(folder_path, 'test1.csv')
@@ -458,8 +458,8 @@ def test_extract_all_file_input_with_data():
 
 
 def test_load_then_execute_file_input():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file = _generate_csv_file(folder_path, 'test.csv')
@@ -487,8 +487,8 @@ def test_load_then_execute_file_input():
 
 
 def test_load_then_execute_file_input_no_key():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file = _generate_csv_file(folder_path, 'test.csv')

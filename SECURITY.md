@@ -1,13 +1,14 @@
 # Security
 
-OneCode is open source under the MIT license and is maintained by DeepLime, not as a community project. Security fixes are published for the 1.3.x line until 30 June 2027.
+OneCode is open source under the MIT license and is maintained by DeepLime, not as a community project. Security fixes are published for the latest 2.x release, and for the 1.3.x line until 30 June 2027.
 
 ## Supported versions
 
 | Version | Security fixes |
 | ------- | -------------- |
+| 2.x     | Latest release |
 | 1.3.x   | Until 30 June 2027 |
-| < 1.3   | None. Upgrade to the latest 1.3.x. |
+| < 1.3   | None. Upgrade to the latest 1.3.x or to 2.x. |
 
 1.3.0 is the last 1.x feature release. Fixes ship as 1.3.x patch releases.
 

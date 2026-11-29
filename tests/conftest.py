@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-from onecode import Env, Logger, Mode, Project
+from onecode import LOGGER_NAME, Env, Logger, Mode, Project
 
 
 @pytest.fixture(autouse=True)
@@ -12,6 +12,6 @@ def clear_project():
         del os.environ[Env.ONECODE_PROJECT_DATA]
     Project().reset()
     Logger().reset()
-    logger = logging.getLogger(Env.ONECODE_LOGGER_NAME)
-    logger.propagate = True
+    # let pytest's caplog see the records
+    logging.getLogger(LOGGER_NAME).propagate = True
     Project().mode = Mode.EXECUTE

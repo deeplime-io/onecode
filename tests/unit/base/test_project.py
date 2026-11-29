@@ -6,7 +6,7 @@ import sys
 import pytest
 
 from onecode import ConfigOption, Env, Mode, Project
-from tests.utils.flow_cli import _clean_flow, _generate_flow_name
+from tests.utils.app import _clean_folder, _generate_app_name
 
 
 def test_empty_project():
@@ -28,16 +28,10 @@ def test_empty_project():
         'onecode.FileOutput',
     }
     assert p.mode == Mode.EXECUTE
-    assert p.current_flow is None
     assert p.data is None
     assert p.config == {
-        ConfigOption.FLUSH_STDOUT: False,
-        ConfigOption.LOGGER_COLOR: True,
         ConfigOption.LOGGER_TIMESTAMP: True,
-        ConfigOption.CHECK_MODULES: False,
         ConfigOption.CLOUD_ENV: False,
-        ConfigOption.API_URL: 'https://api.onecode.rocks/v1',
-        ConfigOption.API_TIMEOUT: 5,
     }
     assert p.data_root == os.getcwd()
     assert p.get_input_path('test.txt') == os.path.join(os.getcwd(), 'test.txt')
@@ -60,8 +54,7 @@ def test_project_reset():
     p.register_element('NewLib.NewElement')
     p.mode = Mode.EXTRACT
     p.data = {"x": 4}
-    p.current_flow = 'testflow'
-    p.set_config(ConfigOption.FLUSH_STDOUT, True)
+    p.set_config(ConfigOption.CLOUD_ENV, True)
 
     assert p.registered_elements == {
         'onecode.Checkbox',
@@ -76,16 +69,10 @@ def test_project_reset():
         'NewLib.NewElement'
     }
     assert p.mode == Mode.EXTRACT
-    assert p.current_flow == 'testflow'
     assert p.data == {"x": 4}
     assert p.config == {
-        ConfigOption.FLUSH_STDOUT: True,
-        ConfigOption.LOGGER_COLOR: True,
         ConfigOption.LOGGER_TIMESTAMP: True,
-        ConfigOption.CHECK_MODULES: False,
-        ConfigOption.CLOUD_ENV: False,
-        ConfigOption.API_URL: 'https://api.onecode.rocks/v1',
-        ConfigOption.API_TIMEOUT: 5,
+        ConfigOption.CLOUD_ENV: True,
     }
     assert p.data_root == data_path
     assert p.get_input_path('test.txt') == os.path.join(data_path, 'test.txt')
@@ -107,16 +94,10 @@ def test_project_reset():
         'onecode.FileOutput',
     }
     assert p.mode == Mode.CONSOLE
-    assert p.current_flow is None
     assert p.data is None
     assert p.config == {
-        ConfigOption.FLUSH_STDOUT: False,
-        ConfigOption.LOGGER_COLOR: True,
         ConfigOption.LOGGER_TIMESTAMP: True,
-        ConfigOption.CHECK_MODULES: False,
         ConfigOption.CLOUD_ENV: False,
-        ConfigOption.API_URL: 'https://api.onecode.rocks/v1',
-        ConfigOption.API_TIMEOUT: 5,
     }
     assert p.data_root == os.getcwd()
     assert p.get_input_path('test.txt') == os.path.join(os.getcwd(), 'test.txt')
@@ -126,8 +107,8 @@ def test_project_reset():
 
 
 def test_output_manifest():
-    _, folder, flow_id = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
     data_path = os.path.join(folder_path, 'data')
 
@@ -136,10 +117,9 @@ def test_output_manifest():
 
     Project().reset()
     p = Project()
-    p.current_flow = flow_id
 
-    assert p.current_flow == flow_id
-    assert p.get_output_manifest() == os.path.join(data_path, 'outputs', flow_id, 'MANIFEST.txt')
+    assert p.get_output_manifest() == os.path.join(data_path, 'outputs', 'MANIFEST.txt')
+    assert os.path.isdir(os.path.join(data_path, 'outputs', '.locks'))
 
     d = {"name": "test"}
     p.write_output(d)
@@ -225,13 +205,8 @@ def test_config_option():
     p.set_config('XX', 56.4)
     assert p.get_config('XX') == 56.4
     assert p.config == {
-        ConfigOption.FLUSH_STDOUT: False,
-        ConfigOption.LOGGER_COLOR: True,
         ConfigOption.LOGGER_TIMESTAMP: True,
-        ConfigOption.CHECK_MODULES: False,
         ConfigOption.CLOUD_ENV: False,
-        ConfigOption.API_URL: 'https://api.onecode.rocks/v1',
-        ConfigOption.API_TIMEOUT: 5,
         'XX': 56.4
     }
 

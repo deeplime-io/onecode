@@ -1,6 +1,5 @@
 import json
 import os
-import tempfile
 
 from datatest import working_directory
 
@@ -8,108 +7,78 @@ from onecode.cli.extract import extract_json
 
 
 @working_directory(__file__)
-def test_invalid_extract(capsys):
-    tmp = tempfile.gettempdir()
-    json_file = os.path.join(tmp, 'invalid_extraction.json')
-    extract_json(os.path.join('..', '..', 'data', 'invalid_flow'), json_file)
+def test_invalid_extract(capsys, tmp_path):
+    json_file = os.path.join(tmp_path, 'invalid_extraction.json')
+    extract_json(os.path.join('..', '..', 'data', 'invalid_app'), json_file)
 
     captured = capsys.readouterr()
-    assert """Processing Step1...
-=> onecode.slider('slider', x, optional=True)
+    assert """=> onecode.slider('slider', x, optional=True)
 Error  name 'x' is not defined
 """ == captured.out
 
-    os.remove(json_file)
-
 
 @working_directory(__file__)
-def test_valid_extract_all():
-    tmp = tempfile.gettempdir()
-    json_file = os.path.join(tmp, 'valid_extraction.json')
-    extract_json(os.path.join('..', '..', 'data', 'flow_1'), json_file, all=True, verbose=False)
+def test_valid_extract_all(tmp_path):
+    json_file = os.path.join(tmp_path, 'valid_extraction.json')
+    extract_json(os.path.join('..', '..', 'data', 'app'), json_file, all=True, verbose=False)
 
-    with open(os.path.join('..', '..', 'data', 'flow_1', 'ground_truth_all.json')) as f:
+    with open(os.path.join('..', '..', 'data', 'app', 'ground_truth_all.json')) as f:
         gt = json.load(f)
 
     with open(json_file) as f:
-        app_ui = json.load(f)
+        params = json.load(f)
 
-    assert gt == app_ui
-
-    os.remove(json_file)
+    assert gt == params
+    assert list(gt) == list(params)
 
 
 @working_directory(__file__)
-def test_valid_extract_verbose(capsys):
-    tmp = tempfile.gettempdir()
-    json_file = os.path.join(tmp, 'valid_extraction.json')
-    extract_json(os.path.join('..', '..', 'data', 'flow_1'), json_file, verbose=True)
+def test_valid_extract_verbose(capsys, tmp_path):
+    json_file = os.path.join(tmp_path, 'valid_extraction.json')
+    extract_json(os.path.join('..', '..', 'data', 'app'), json_file, verbose=True)
 
     captured = capsys.readouterr()
 
-    with open(os.path.join('..', '..', 'data', 'flow_1', 'ground_truth.json')) as f:
+    with open(os.path.join('..', '..', 'data', 'app', 'ground_truth.json')) as f:
         gt = json.load(f)
 
     with open(json_file) as f:
-        app_ui = json.load(f)
+        params = json.load(f)
 
-    assert gt == app_ui
+    assert gt == params
+    assert list(gt) == list(params)
 
-    if os.name == 'nt':
-        assert """Processing Step1...
- >> (flows\\step1.run) function onecode.csv_reader ✅
- >> (flows\\step1.run) function onecode.dropdown ✅
- >> (flows\\step1.run) function onecode.Logger.info ⏩
- >> (flows\\step1.run) function onecode.Logger.info ⏩
- >> (flows\\step1.run) function <builtin>.range ⏩
- >> (flows\\step1.run) function time.sleep ⏩
- >> (flows\\step1.run) function onecode.Logger.info ⏩
- >> (flows\\step1.run) function onecode.file_output ✅
- >> (flows\\step1.run) function onecode.Logger.info ⏩
-Processing Step2...
- >> (flows\\step2.run) function onecode.Project ⏩
- >> (flows\\step2.run) function onecode.Logger.info ⏩
- >> (flows\\step2.run) function onecode.Logger.info ⏩
- >> (flows\\step2.run) function onecode.Logger.info ⏩
- >> (flows\\step2.run) function onecode.Logger.warning ⏩
- >> (flows\\step2.run) function onecode.Logger.error ⏩
- >> (flows\\step2.run) function onecode.Logger.critical ⏩
- >> (flows\\step2.run) function utils.xx ⏩
-Processing Step3...
- >> (flows\\step3.run) function onecode.slider ✅
- >> (flows\\step3.run) function onecode.Logger.info ⏩
- >> (flows\\step3.run) function onecode.file_input ✅
- >> (flows\\step3.run) function onecode.Logger.info ⏩
- >> (flows\\step3.run) function onecode.file_input ✅
- >> (flows\\step3.run) function onecode.Logger.info ⏩
+    # the walk starts at main.run and follows a module next to main.py (preprocess),
+    # a package module (steps.analysis), a relative import inside the package (steps.sliders)
+    # and an aliased import (steps.files); unused.py is never reached
+    assert """ >> (main.run) function preprocess.preprocess ⏩
+ >> (preprocess.preprocess) function onecode.csv_reader ✅
+ >> (preprocess.preprocess) function onecode.dropdown ✅
+ >> (preprocess.preprocess) function onecode.Logger.info ⏩
+ >> (preprocess.preprocess) function onecode.Logger.info ⏩
+ >> (preprocess.preprocess) function onecode.file_output ✅
+ >> (preprocess.preprocess) function onecode.Logger.info ⏩
+ >> (main.run) function steps.analysis.estimate ⏩
+ >> (steps.analysis.estimate) function onecode.Project ⏩
+ >> (steps.analysis.estimate) function onecode.Logger.info ⏩
+ >> (steps.analysis.estimate) function onecode.Logger.info ⏩
+ >> (steps.analysis.estimate) function onecode.Logger.info ⏩
+ >> (steps.analysis.estimate) function onecode.Logger.warning ⏩
+ >> (steps.analysis.estimate) function onecode.Logger.error ⏩
+ >> (steps.analysis.estimate) function onecode.Logger.critical ⏩
+ >> (steps.analysis.estimate) function steps.sliders.xx ⏩
+ >> (steps.sliders.xx) function onecode.slider ✅
+ >> (steps.sliders.xx) function <builtin>.type ⏩
+ >> (steps.sliders.xx) function onecode.Logger.info ⏩
+ >> (steps.sliders.xx) function onecode.Logger.info ⏩
+ >> (steps.sliders.xx) function steps.sliders.yy ⏩
+ >> (steps.sliders.yy) function onecode.slider ✅
+ >> (steps.sliders.yy) function onecode.Logger.info ⏩
+ >> (main.run) function steps.files.pick_files ⏩
+ >> (steps.files.pick_files) function onecode.slider ✅
+ >> (steps.files.pick_files) function onecode.Logger.info ⏩
+ >> (steps.files.pick_files) function onecode.file_input ✅
+ >> (steps.files.pick_files) function onecode.Logger.info ⏩
+ >> (steps.files.pick_files) function onecode.file_input ✅
+ >> (steps.files.pick_files) function onecode.Logger.info ⏩
 """ == captured.out
-    else:
-        assert """Processing Step1...
- >> (flows.step1.run) function onecode.csv_reader ✅
- >> (flows.step1.run) function onecode.dropdown ✅
- >> (flows.step1.run) function onecode.Logger.info ⏩
- >> (flows.step1.run) function onecode.Logger.info ⏩
- >> (flows.step1.run) function <builtin>.range ⏩
- >> (flows.step1.run) function time.sleep ⏩
- >> (flows.step1.run) function onecode.Logger.info ⏩
- >> (flows.step1.run) function onecode.file_output ✅
- >> (flows.step1.run) function onecode.Logger.info ⏩
-Processing Step2...
- >> (flows.step2.run) function onecode.Project ⏩
- >> (flows.step2.run) function onecode.Logger.info ⏩
- >> (flows.step2.run) function onecode.Logger.info ⏩
- >> (flows.step2.run) function onecode.Logger.info ⏩
- >> (flows.step2.run) function onecode.Logger.warning ⏩
- >> (flows.step2.run) function onecode.Logger.error ⏩
- >> (flows.step2.run) function onecode.Logger.critical ⏩
- >> (flows.step2.run) function flows.utils.xx ⏩
-Processing Step3...
- >> (flows.step3.run) function onecode.slider ✅
- >> (flows.step3.run) function onecode.Logger.info ⏩
- >> (flows.step3.run) function onecode.file_input ✅
- >> (flows.step3.run) function onecode.Logger.info ⏩
- >> (flows.step3.run) function onecode.file_input ✅
- >> (flows.step3.run) function onecode.Logger.info ⏩
-""" == captured.out
-
-    os.remove(json_file)

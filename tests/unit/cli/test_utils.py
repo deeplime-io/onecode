@@ -1,23 +1,21 @@
 import os
 
 import pytest
-from datatest import working_directory
 
-from onecode import Project, register_ext_module
-from onecode.cli import process_call_graph
-from onecode.cli.utils import _resolve_graph_key, extract_calls
+from onecode import Mode, Project
+from onecode.cli import process, process_call_graph
+from onecode.cli.utils import extract_calls
 
 
-def test_resolve_graph_key_windows_style():
+def test_extract_calls_windows_style_keys():
     graph = {
-        'flows\\step1.run': [],
-        'flows\\step2.run': [
+        'main.run': [
             {
-                'normed': 'utils.xx',
+                'normed': 'steps\\sliders.xx',
                 'code': 'xx()',
             }
         ],
-        'flows\\utils.xx': [
+        'steps\\sliders.xx': [
             {
                 'normed': 'onecode.slider',
                 'code': "onecode.slider('My slider\"1', 0.5, max=6)",
@@ -25,46 +23,54 @@ def test_resolve_graph_key_windows_style():
         ],
     }
 
-    assert _resolve_graph_key('flows.step1.run', graph) == 'flows\\step1.run'
-    assert _resolve_graph_key('utils.xx', graph) == 'flows\\utils.xx'
-
-
-def test_extract_calls_resolves_windows_helper_modules():
-    graph = {
-        'flows\\step2.run': [
-            {
-                'normed': 'utils.xx',
-                'code': 'xx()',
-            }
-        ],
-        'flows\\utils.xx': [
-            {
-                'normed': 'onecode.slider',
-                'code': "onecode.slider('My slider\"1', 0.5, max=6)",
-            }
-        ],
-    }
-
-    Project().reset()
     calls = []
-    extract_calls('flows.step2.run', graph, calls)
+    extract_calls('main.run', graph, calls)
 
-    assert len(calls) == 1
-    assert calls[0]['func'] == 'onecode.slider'
+    assert calls == [
+        {'func': 'onecode.slider', 'loc': "onecode.slider('My slider\"1', 0.5, max=6)"}
+    ]
 
 
-def test_invalid_call_graph():
+def test_extract_calls_recursion():
+    graph = {
+        'main.run': [
+            {'normed': 'helpers.loop', 'code': 'loop()'},
+            {'normed': 'helpers.loop', 'code': 'loop()'},
+        ],
+        'helpers.loop': [
+            {'normed': 'onecode.slider', 'code': "onecode.slider('x', 0.5)"},
+            {'normed': 'helpers.loop', 'code': 'loop()'},
+        ],
+    }
+
+    calls = []
+    extract_calls('main.run', graph, calls)
+
+    assert calls == [{'func': 'onecode.slider', 'loc': "onecode.slider('x', 0.5)"}]
+
+
+def test_process_skips_outputs():
+    Project().mode = Mode.EXTRACT
+
+    assert process([
+        {'func': 'onecode.slider', 'loc': "onecode.slider('x', 0.5)"},
+        {'func': 'onecode.file_output', 'loc': "onecode.file_output('y', 'y.txt')"},
+    ]) == {'x': 0.5}
+
+
+def test_missing_main(tmp_path):
     with pytest.raises(FileNotFoundError) as excinfo:
-        process_call_graph()
+        process_call_graph(str(tmp_path))
 
-    assert "Ensure you are at the root of your OneCode project" == str(excinfo.value)
+    assert f"main.py not found in {tmp_path}" == str(excinfo.value)
 
 
-@working_directory(__file__)
-def test_register_ext_module():
-    register_ext_module(os.path.join('..', '..', 'data', 'flow_1'))
+def test_v1_project():
+    path = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'v1_project')
 
-    assert 'onecode_ext.EmptyInput' in Project().registered_elements
+    with pytest.raises(RuntimeError) as excinfo:
+        process_call_graph(path)
 
-    Project().reset()
-    assert 'onecode_ext.EmptyInput' not in Project().registered_elements
+    assert str(excinfo.value) == (
+        f"1.x project: pin onecode<2 (.onecode.json found in {os.path.abspath(path)})"
+    )

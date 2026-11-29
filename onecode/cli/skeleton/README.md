@@ -1,31 +1,36 @@
-## OneCode Project Instructions
+## Getting started
 
-### Getting started with your code
-1. Don't touch the `main.py` (feel free to look at it though ;-))
-2. The application entry point is the `run()` function of the Python file of each Flow:
-    * Don't change the Python flow filename nor the function name `run()`
-    * Add your code to the `run()` function
-    * Feel free to organize your code inside multiple files and sub-folders
+Your app is `main.py`: write your code in its `run()` function and keep the
+`if __name__ == "__main__":` block at the end, which runs it.
 
+* Put the app's inputs and outputs in `run()`, e.g. `onecode.text_input(...)` or
+  `onecode.file_output(...)`. Each input key must be unique.
+* Split bigger apps into modules or packages next to `main.py` and import them as usual
+  (`from helpers import clean`). OneCode follows these imports to find the inputs.
+* List the packages your code needs in `requirements.txt`. `onecode-require` can guess them
+  from your imports.
 
-### Running your application
-To run you script with the default parameters
+## Running your app
+
+Set up the environment once, with [uv](https://docs.astral.sh/uv/):
+
 ```bash
-python main.py
+uv venv
+uv pip install -r requirements.txt
 ```
 
-To run you script with the another parameter set:
-1. First extract your parameters as JSON and edit the parameter values as needed
-2. Run your application providing the JSON file
-```bash
-# Extract and edit the generated file
-onecode-extract my_parameters.json
+Run with the default values written in the code:
 
-# Run your application with the file
-python main.py my_parameters.json
+```bash
+uv run python main.py
 ```
 
-To run a specific flow
+Run with other values: extract the parameters to a file, edit it, then pass it to the app:
+
 ```bash
-python main.py --flow flow_name
+uv run onecode-extract params.json
+uv run python main.py params.json
 ```
+
+Input files are read from `data/` and outputs are written to `data/outputs/`, with
+their list in `data/outputs/MANIFEST.txt`.

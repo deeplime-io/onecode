@@ -1,51 +1,82 @@
 import json
 import os
-import tempfile
 
+import pytest
 from datatest import working_directory
 
-from onecode.cli.build import extract_gui
+from onecode.cli.build import build_gui, extract_gui
 
 
 @working_directory(__file__)
-def test_invalid_build(capsys):
-    tmp = tempfile.gettempdir()
-    json_file = os.path.join(tmp, 'invalid_extraction.json')
-    extract_gui(os.path.join('..', '..', 'data', 'invalid_flow'), json_file, verbose=False)
+def test_invalid_build(capsys, tmp_path):
+    json_file = os.path.join(tmp_path, 'invalid_app_ui.json')
+    extract_gui(os.path.join('..', '..', 'data', 'invalid_app'), json_file, verbose=False)
 
     captured = capsys.readouterr()
-    assert """Processing Step1...
-=> onecode.slider('slider', x, optional=True)
+    assert """=> onecode.slider('slider', x, optional=True)
 Error  name 'x' is not defined
 """ == captured.out
 
-    os.remove(json_file)
+    with open(json_file) as f:
+        assert json.load(f) == {}
 
 
 @working_directory(__file__)
-def test_valid_build_verbose(capsys):
-    tmp = tempfile.gettempdir()
-    json_file = os.path.join(tmp, 'valid_app_ui.json')
-    extract_gui(os.path.join('..', '..', 'data', 'flow_1'), json_file, verbose=False)
+def test_valid_build(capsys, tmp_path):
+    json_file = os.path.join(tmp_path, 'valid_app_ui.json')
+    extract_gui(os.path.join('..', '..', 'data', 'app'), json_file, verbose=False)
 
-    captured = capsys.readouterr()
+    assert capsys.readouterr().out == ""
 
-    assert captured.out == """Processing Step1...
-Processing Step2...
-Processing Step3...
-"""
-
-    # as app_ui.json uses set() for dependencies,
-    # it is not possible to predict the order of the list
-    with open(os.path.join('..', '..', 'data', 'flow_1', 'ground_truth_app_ui_order1.json')) as f:
-        gt_1 = json.load(f)
-
-    with open(os.path.join('..', '..', 'data', 'flow_1', 'ground_truth_app_ui_order2.json')) as f:
-        gt_2 = json.load(f)
+    with open(os.path.join('..', '..', 'data', 'app', 'ground_truth_app_ui.json')) as f:
+        gt = json.load(f)
 
     with open(json_file) as f:
         app_ui = json.load(f)
 
-    assert gt_1 == app_ui or gt_2 == app_ui
+    # a flat object keyed by element key, in call order
+    assert gt == app_ui
+    assert list(gt) == list(app_ui)
+    assert app_ui['my_l_slid_10']['dependencies'] == ['my_input', 'my_input_2']
+    assert app_ui['my_input']['depends_on'] == ['my_l_slid_10']
+    assert app_ui['csv']['metadata'] is True
 
-    os.remove(json_file)
+
+def _write_app(path, body):
+    with open(os.path.join(path, 'main.py'), 'w') as f:
+        f.write(f"""import onecode
+
+
+def run():
+{body}
+
+
+if __name__ == "__main__":
+    onecode.main(run)
+""")
+
+
+def test_build_refuses_numeric_keys(tmp_path):
+    _write_app(tmp_path, "    onecode.slider('1', 0.5)\n    onecode.slider('2', 0.5)")
+
+    with pytest.raises(ValueError) as excinfo:
+        build_gui(str(tmp_path))
+
+    assert str(excinfo.value) == "Element keys cannot be made of digits only: 1, 2"
+
+
+def test_build_unknown_dependency(tmp_path):
+    _write_app(tmp_path, "    onecode.slider('x', 0.5, optional='$missing$ > 1')")
+
+    app_ui = build_gui(str(tmp_path))
+
+    assert app_ui['x']['depends_on'] == ['missing']
+    assert app_ui['x']['dependencies'] == []
+    assert list(app_ui) == ['x']
+
+
+def test_build_v1_project():
+    with pytest.raises(RuntimeError) as excinfo:
+        build_gui(os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'v1_project'))
+
+    assert str(excinfo.value).startswith("1.x project: pin onecode<2")
