@@ -4,20 +4,54 @@
 import ast
 import importlib
 import os
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import pydash
 
-import onecode  # noqa: F401 - element calls are evaluated as `onecode.<element>(...)`
+import onecode
 from onecode.pycg.pycg import CallGraphGenerator as _CallGraphGenerator
 from onecode.pycg.utils.constants import CALL_GRAPH_OP as _CALL_GRAPH_OP
 
+from ..base import enums
 from ..base.project import Project
 from ..elements.input_element import InputElement
 from ..utils.module import get_call_graph_entry_files
 
 ENTRY_POINT = "main.run"
 """Call-graph name of the app's entry function: `run()` in `main.py`."""
+
+
+class ExtractionError(RuntimeError):
+    """
+    Raised by [`process()`][onecode.cli.utils.process] when input elements cannot be read,
+    after every call is evaluated.
+
+    Attributes:
+        failures: `(code, error)` for each element call that could not be evaluated.
+
+    """
+    def __init__(self, failures: List[Tuple[str, Exception]]):
+        self.failures = failures
+        count = len(failures)
+        lines = [
+            f"{count} input element{'s' if count > 1 else ''} could not be read. "
+            "Element arguments are evaluated without running the app: they can use values "
+            "written in the call, `onecode`, its enums such as `FileFilter.CSV`, and `os`, "
+            "but not the app's own variables."
+        ]
+        lines += [f"  {code}: {type(e).__name__}: {e}" for code, e in failures]
+        super().__init__("\n".join(lines))
+
+
+def _eval_namespace() -> Dict[str, Any]:
+    """
+    The names an element call is evaluated with: `onecode`, its enums (`FileFilter`, `Mode`, etc.)
+    as `from onecode import FileFilter` gives them, and `os`, as in 1.x.
+
+    """
+    namespace = {name: value for name, value in vars(enums).items() if not name.startswith('_')}
+    namespace.update(onecode=onecode, os=os)
+    return namespace
 
 
 def _graph_key(name: str) -> str:
@@ -155,6 +189,14 @@ def process(calls: List[Dict[str, str]]) -> Dict[str, Any]:
             of the function corresponding to the `InputElement` (i-e its snake case form), and
             `loc` is the "line of code" to evaluate through the Python interpreter.
 
+    Element arguments are evaluated without running the app: they can use values written in the
+    call, `onecode`, its enums under their own names (`FileFilter.CSV` as well as
+    `onecode.FileFilter.CSV`), and `os`.
+
+    Raises:
+        ExtractionError: if any input element call cannot be evaluated, e.g. an argument names a
+            variable of the app. Every call is evaluated first, and the error lists each failure.
+
     Returns:
         A dictionnary containing the results of the code evaluation associated to their key id.
 
@@ -176,15 +218,19 @@ def process(calls: List[Dict[str, str]]) -> Dict[str, Any]:
 
     """
     params = {}
+    failures = []
+    namespace = _eval_namespace()
 
     for code in calls:
         try:
             if issubclass(_element_class(code['func']), InputElement):
-                k, v = eval(code['loc'])
+                k, v = eval(code['loc'], dict(namespace))
                 params[k] = v
 
         except Exception as e:
-            print(f"=> {code['loc']}")
-            print('Error ', e)
+            failures.append((code['loc'], e))
+
+    if failures:
+        raise ExtractionError(failures)
 
     return params

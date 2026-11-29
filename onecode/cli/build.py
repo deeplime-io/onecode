@@ -4,6 +4,7 @@
 import argparse
 import json
 import os
+import sys
 from typing import Any, Dict, Optional
 
 from ..base.enums import Mode
@@ -29,6 +30,8 @@ def build_gui(
         verbose: If True, print out debug information.
 
     Raises:
+        ExtractionError: if an input element cannot be read (see
+            [`process()`][onecode.cli.utils.process]).
         ValueError: if an element key is made of digits only: JavaScript orders such keys first,
             so the UI would lose the call order.
 
@@ -75,6 +78,9 @@ def extract_gui(
         project_path: Path to the root of the OneCode project.
         to_file: Path of the output file to dump the JSON to.
         verbose: If True, print out debug information.
+
+    Raises:
+        ExtractionError: if an input element cannot be read. The file is not written.
 
     """
     items = build_gui(project_path, verbose)
@@ -124,4 +130,8 @@ def main() -> None:   # pragma: no cover
     out_filename = args.output_file if args.output_file.endswith('.json') \
         else f'{args.output_file}.json'
 
-    extract_gui(project_path, out_filename, args.verbose)
+    try:
+        extract_gui(project_path, out_filename, args.verbose)
+    except (FileNotFoundError, RuntimeError, ValueError) as e:
+        print(f"💥 [Failed] - {e}", file=sys.stderr)
+        raise SystemExit(1)

@@ -1,20 +1,24 @@
 import json
 import os
 
+import pytest
 from datatest import working_directory
 
 from onecode.cli.extract import extract_json
+from onecode.cli.utils import ExtractionError
 
 
 @working_directory(__file__)
-def test_invalid_extract(capsys, tmp_path):
+def test_invalid_extract(tmp_path):
     json_file = os.path.join(tmp_path, 'invalid_extraction.json')
-    extract_json(os.path.join('..', '..', 'data', 'invalid_app'), json_file)
 
-    captured = capsys.readouterr()
-    assert """=> onecode.slider('slider', x, optional=True)
-Error  name 'x' is not defined
-""" == captured.out
+    with pytest.raises(ExtractionError) as excinfo:
+        extract_json(os.path.join('..', '..', 'data', 'invalid_app'), json_file)
+
+    assert str(excinfo.value).splitlines()[1:] == [
+        "  onecode.slider('slider', x, optional=True): NameError: name 'x' is not defined"
+    ]
+    assert not os.path.exists(json_file)
 
 
 @working_directory(__file__)

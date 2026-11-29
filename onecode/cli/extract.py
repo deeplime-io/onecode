@@ -4,6 +4,7 @@
 import argparse
 import json
 import os
+import sys
 from typing import Optional
 
 from yaspin import yaspin
@@ -29,6 +30,10 @@ def extract_json(
             pass to `python main.py`), otherwise extract values and associated data such as
             `label`, `kind`, etc.
         verbose: If True, print out debug information.
+
+    Raises:
+        ExtractionError: if an input element cannot be read (see
+            [`process()`][onecode.cli.utils.process]). The file is not written.
 
     """
     Project().mode = Mode.EXTRACT_ALL if all else Mode.EXTRACT
@@ -93,8 +98,10 @@ def main(cli: bool = True) -> None:    # pragma: no cover
             spinner.ok("✅")
 
         except Exception as e:
-            spinner.text = f"{e}"
+            # the spinner line is cut to the terminal width: the whole error goes to stderr
+            spinner.text = "Parameters not extracted"
             spinner.fail("💥 [Failed] -")
+            print(e, file=sys.stderr)
 
             if not cli:
                 raise e
