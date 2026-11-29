@@ -1,4 +1,5 @@
 import onecode
+from onecode import FileFilter
 
 
 def pick_files():
@@ -10,7 +11,7 @@ def pick_files():
         onecode.file_input(
             'my input',
             'README.md',
-            types=[('MD', '*.md'), onecode.FileFilter.IMAGE],
+            types=[('MD', '*.md'), FileFilter.IMAGE],
             multiple=False,
             optional='$my_l_slid_10$ * 2 < 3'
         )

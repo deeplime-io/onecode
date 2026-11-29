@@ -73,6 +73,10 @@ if __name__ == "__main__":
 Keep the last two lines: `onecode.main(run)` is what runs the app. Bigger apps add modules or
 packages next to `main.py` and import them as usual.
 
+`onecode-extract` and `onecode-build` read the elements without running the app, so write
+their arguments in the call: values, `onecode` and its enums such as `FileFilter.CSV`, or `os`.
+An argument that names a variable of the app stops them with an error.
+
 ### Run your app
 
 ```bash
@@ -173,7 +177,9 @@ An app with one flow (the usual case) moves in a few steps:
    now opens `outputs/MANIFEST.txt`.
 
 Element keys, parameters files, the `data/` layout and `file_output()` paths do not change, so
-saved parameters keep working. The OneCode 2 CLIs stop with `1.x project: pin onecode<2` when
+saved parameters keep working. An element whose arguments cannot be read, such as one that names
+a variable of the app, now stops `onecode-extract` and `onecode-build`: 1.x left it out of the
+parameters and the run form. The OneCode 2 CLIs stop with `1.x project: pin onecode<2` when
 they find a `.onecode.json`.
 
 `python main.py` no longer takes `--flow` or `--flush`. `onecode-add`, `onecode-start`,

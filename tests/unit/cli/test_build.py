@@ -5,20 +5,21 @@ import pytest
 from datatest import working_directory
 
 from onecode.cli.build import build_gui, extract_gui
+from onecode.cli.utils import ExtractionError
 
 
 @working_directory(__file__)
-def test_invalid_build(capsys, tmp_path):
+def test_invalid_build(tmp_path):
+    # an element that cannot be read fails the build instead of leaving the run form without it
     json_file = os.path.join(tmp_path, 'invalid_app_ui.json')
-    extract_gui(os.path.join('..', '..', 'data', 'invalid_app'), json_file, verbose=False)
 
-    captured = capsys.readouterr()
-    assert """=> onecode.slider('slider', x, optional=True)
-Error  name 'x' is not defined
-""" == captured.out
+    with pytest.raises(ExtractionError) as excinfo:
+        extract_gui(os.path.join('..', '..', 'data', 'invalid_app'), json_file, verbose=False)
 
-    with open(json_file) as f:
-        assert json.load(f) == {}
+    assert str(excinfo.value).splitlines()[1:] == [
+        "  onecode.slider('slider', x, optional=True): NameError: name 'x' is not defined"
+    ]
+    assert not os.path.exists(json_file)
 
 
 @working_directory(__file__)
