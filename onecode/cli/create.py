@@ -3,10 +3,31 @@
 
 import argparse
 import os
+import re
 import shutil
 
 from slugify import slugify
 from yaspin import yaspin
+
+from .. import __version__
+
+
+def onecode_requirement(version: str = __version__) -> str:
+    """
+    Requirement line that a new project pins onecode with.
+
+    Args:
+        version: Version of onecode creating the project.
+
+    Returns:
+        `onecode>=2,<3` for a final release. A pre-release names itself, e.g.
+        `onecode>=2.0.0rc1,<3`, since pip and uv skip pre-releases unless the requirement names one.
+
+    """
+    if re.fullmatch(r'\d+(\.\d+)*', version):
+        return 'onecode>=2,<3'
+
+    return f'onecode>={version},<3'
 
 
 def create(
@@ -51,6 +72,9 @@ def create(
                 content = f.read()
             with open(readme, 'w') as f:
                 f.write(f'# {name}\n\n{content}')
+
+            with open(os.path.join(project_path, 'requirements.txt'), 'w') as f:
+                f.write(f'{onecode_requirement()}\n')
 
             spinner.text = f"Created {name} OneCode project in {project_path}"
             spinner.ok("✅")
