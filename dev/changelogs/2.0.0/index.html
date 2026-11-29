@@ -1582,7 +1582,7 @@
 <tr>
 <td><a href="https://github.com/deeplime-io/onecode/issues/78">78</a></td>
 <td>Smaller skeleton</td>
-<td><code>onecode-create</code> writes 6 files: <code>main.py</code>, <code>requirements.txt</code> (<code>onecode&gt;=2,&lt;3</code>), <code>data/README.md</code>, <code>README.md</code>, <code>LICENSE</code> and <code>.gitignore</code>. The <code>.gitignore</code> no longer ignores <code>lib/</code>, <code>*.csv</code> or images, so a package folder or an asset next to <code>main.py</code> gets committed.</td>
+<td><code>onecode-create</code> writes 6 files: <code>main.py</code>, <code>requirements.txt</code> (<code>onecode&gt;=2,&lt;3</code>, or e.g. <code>onecode&gt;=2.0.0rc1,&lt;3</code> from a release candidate, since pip and uv skip pre-releases unless the requirement names one), <code>data/README.md</code>, <code>README.md</code>, <code>LICENSE</code> and <code>.gitignore</code>. The <code>.gitignore</code> no longer ignores <code>lib/</code>, <code>*.csv</code> or images, so a package folder or an asset next to <code>main.py</code> gets committed.</td>
 </tr>
 <tr>
 <td><a href="https://github.com/deeplime-io/onecode/issues/76">76</a>, <a href="https://github.com/deeplime-io/onecode/issues/75">75</a></td>
