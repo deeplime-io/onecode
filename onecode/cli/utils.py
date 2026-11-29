@@ -22,9 +22,8 @@ ENTRY_POINT = "main.run"
 
 def _graph_key(name: str) -> str:
     """
-    Normalize a call-graph name across platforms: on Windows, the call-graph generator keeps
-    path separators in module names (`lib\\stats.mean`), while elsewhere they are dots
-    (`lib.stats.mean`).
+    Normalize a call-graph name across platforms: module names are dotted (`lib.stats.mean`),
+    and a path separator left in one (`lib\\stats.mean` on Windows) becomes a dot too.
 
     """
     return name.replace('\\', '.')

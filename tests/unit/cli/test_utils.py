@@ -5,6 +5,7 @@ import pytest
 from onecode import Mode, Project
 from onecode.cli import process, process_call_graph
 from onecode.cli.utils import extract_calls
+from onecode.pycg.utils import to_mod_name
 
 
 def test_extract_calls_windows_style_keys():
@@ -29,6 +30,14 @@ def test_extract_calls_windows_style_keys():
     assert calls == [
         {'func': 'onecode.slider', 'loc': "onecode.slider('My slider\"1', 0.5, max=6)"}
     ]
+
+
+def test_module_names_are_dotted_on_windows(monkeypatch):
+    # relpath() gives `steps\analysis.py` on Windows: relative imports in `steps` resolve
+    # from the dotted name
+    monkeypatch.setattr(os, "sep", "\\")
+    assert to_mod_name("steps\\analysis.py") == "steps.analysis"
+    assert to_mod_name("steps/analysis.py") == "steps.analysis"
 
 
 def test_extract_calls_recursion():
