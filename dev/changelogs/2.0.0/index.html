@@ -1542,6 +1542,16 @@
 <td><code>onecode-extract</code> and <code>onecode-create</code> exit with an error code on failure</td>
 <td>They printed the error and exited with 0.</td>
 </tr>
+<tr>
+<td><a href="https://github.com/deeplime-io/onecode/issues/92">92</a></td>
+<td>Enums under their own names in element arguments</td>
+<td><code>onecode-extract</code> and <code>onecode-build</code> read <code>types=[FileFilter.CSV]</code> after <code>from onecode import FileFilter</code>, as in 1.x. 2.0.0rc1 left such an element out. Element calls are evaluated with <code>onecode</code>, its enums and <code>os</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/deeplime-io/onecode/issues/93">93</a></td>
+<td>An element that cannot be read stops the extraction</td>
+<td><code>onecode-extract</code> and <code>onecode-build</code> exit with 1 and list each element that could not be read, with its error, instead of leaving it out of the parameters and the run form. <code>process()</code> raises <code>ExtractionError</code>.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="enhancements">Enhancements<a class="headerlink" href="#enhancements" title="Permanent link">&para;</a></h2>
@@ -1630,6 +1640,7 @@
 <li><strong><code>onecode_ext</code> is removed</strong>, with <code>register_ext_module()</code>. (<a href="https://github.com/deeplime-io/onecode/issues/73">73</a>)</li>
 <li><strong>One output manifest per run</strong>, at <code>&lt;data&gt;/outputs/MANIFEST.txt</code> instead of <code>&lt;data&gt;/outputs/&lt;flow&gt;/MANIFEST.txt</code>. (<a href="https://github.com/deeplime-io/onecode/issues/71">71</a>, <a href="https://github.com/deeplime-io/onecode/issues/87">87</a>)</li>
 <li><strong><code>onecode-build</code> writes a flat object</strong>: <code>app_ui.json</code> is keyed by element key, each entry holding the <code>onecode-extract --all</code> attributes plus <code>metadata</code>, <code>depends_on</code> and <code>dependencies</code>. 1.x wrote an array with one <code>{id, label, items}</code> per flow. Element keys made of digits only (e.g. <code>"1"</code>) are refused, since JavaScript orders them first. (<a href="https://github.com/deeplime-io/onecode/issues/74">74</a>)</li>
+<li><strong>Elements that cannot be read are errors</strong>: <code>onecode-extract</code>, <code>onecode-build</code> and <code>process()</code> stop with <code>ExtractionError</code> when an element's arguments cannot be evaluated, e.g. one that names a variable of the app. 1.x printed the error and left the element out. (<a href="https://github.com/deeplime-io/onecode/issues/93">93</a>)</li>
 <li><strong>CLIs removed</strong>: <code>onecode-add</code>, <code>onecode-start</code>, <code>onecode-zip</code> and <code>onecode-check</code>. <code>--modules</code> is removed from <code>onecode-build</code> and <code>onecode-extract</code>, so only OneCode elements are extracted. (<a href="https://github.com/deeplime-io/onecode/issues/75">75</a>)</li>
 <li><strong><code>onecode-create</code> takes arguments</strong>: <code>onecode-create NAME [--path PATH]</code> instead of prompts. <code>create()</code> no longer takes <code>main_flow_name</code>. (<a href="https://github.com/deeplime-io/onecode/issues/76">76</a>)</li>
 <li><strong>Logger</strong>: the OneCode logger is named <code>onecode</code> (<code>onecode.LOGGER_NAME</code>) instead of <code>|OneCode|</code>. <code>Logger().logger()</code> is removed: use <code>logging.getLogger(onecode.LOGGER_NAME)</code>. <code>add_handler()</code> and <code>reset()</code> no longer take <code>root_logger</code>. <code>ColoredFormatter(color, timestamp)</code> defaults to no colour. (<a href="https://github.com/deeplime-io/onecode/issues/83">83</a>, <a href="https://github.com/deeplime-io/onecode/issues/85">85</a>, <a href="https://github.com/deeplime-io/onecode/issues/81">81</a>, <a href="https://github.com/deeplime-io/onecode/issues/82">82</a>, <a href="https://github.com/deeplime-io/onecode/issues/84">84</a>)</li>

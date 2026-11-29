@@ -1700,6 +1700,9 @@ See <a href="#upgrading-from-1x">Upgrading from 1.x</a>.</p>
 </code></pre></div>
 <p>Keep the last two lines: <code>onecode.main(run)</code> is what runs the app. Bigger apps add modules or
 packages next to <code>main.py</code> and import them as usual.</p>
+<p><code>onecode-extract</code> and <code>onecode-build</code> read the elements without running the app, so write
+their arguments in the call: values, <code>onecode</code> and its enums such as <code>FileFilter.CSV</code>, or <code>os</code>.
+An argument that names a variable of the app stops them with an error.</p>
 <h3 id="run-your-app">Run your app<a class="headerlink" href="#run-your-app" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>Hello_World
 uv<span class="w"> </span>venv
@@ -1790,7 +1793,9 @@ with a specific widget. For example:
    now opens <code>outputs/MANIFEST.txt</code>.</li>
 </ol>
 <p>Element keys, parameters files, the <code>data/</code> layout and <code>file_output()</code> paths do not change, so
-saved parameters keep working. The OneCode 2 CLIs stop with <code>1.x project: pin onecode&lt;2</code> when
+saved parameters keep working. An element whose arguments cannot be read, such as one that names
+a variable of the app, now stops <code>onecode-extract</code> and <code>onecode-build</code>: 1.x left it out of the
+parameters and the run form. The OneCode 2 CLIs stop with <code>1.x project: pin onecode&lt;2</code> when
 they find a <code>.onecode.json</code>.</p>
 <p><code>python main.py</code> no longer takes <code>--flow</code> or <code>--flush</code>. <code>onecode-add</code>, <code>onecode-start</code>,
 <code>onecode-zip</code> and <code>onecode-check</code> are removed. See the <a href="https://github.com/deeplime-io/onecode/blob/2.x/docs/changelogs/2.0.0.md">2.0.0 changelog</a>
