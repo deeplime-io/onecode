@@ -422,7 +422,7 @@ class InputElement(ABC):
             for v in vars:
                 deps.add(v)
 
-        return list(deps)
+        return sorted(deps)
 
     def _dynamic_attributes(self) -> List[str]:
         """

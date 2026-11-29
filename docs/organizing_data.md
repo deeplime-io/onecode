@@ -38,14 +38,15 @@ use relative paths.
     Input elements such as `csv_reader` and `file_input` make the path relative to
     `Project().data_root`.
 
-    Output elements such as `csv_output`, `file_output`, `image_output` and `text_output` make the
-    path relative to `{Project().data_root}/{Project.current_flow}/outputs`.
+    Output elements such as `file_output` make the path relative to
+    `{Project().data_root}/outputs`. Each run lists its outputs in
+    `{Project().data_root}/outputs/MANIFEST.txt`, cleared when the run starts.
 
 !!! tip
     How is the Project data path determined? The data path is initialized according to the following
     rules ordered by priority:
 
     1. to `ONECODE_PROJECT_DATA` if provided in the Environment variables
-    2. to the `data` folder located in the same directory from where the project is run if existing
-    (typically the OneCode project data folder)
+    2. to the `data` folder next to the script being run if it exists (typically the `data`
+    folder next to the app's `main.py`)
     3. to the current working directory for all other cases

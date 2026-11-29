@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from onecode import CsvReader, Mode, Project
-from tests.utils.flow_cli import _clean_flow, _generate_csv_file, _generate_flow_name
+from tests.utils.app import _clean_folder, _generate_app_name, _generate_csv_file
 
 
 def test_console_csv_reader():
@@ -25,8 +25,8 @@ def test_console_csv_reader():
 
 
 def test_execute_single_csv_reader():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file = _generate_csv_file(folder_path, 'test.csv')
@@ -50,8 +50,8 @@ def test_execute_single_csv_reader():
 
 
 def test_execute_multiple_csv_reader():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file_1 = _generate_csv_file(folder_path, 'test1.csv')
@@ -104,8 +104,8 @@ def test_execute_invalid_path_csv_reader():
 
 
 def test_execute_invalid_single_csv_reader():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file = _generate_csv_file(folder_path, 'test.csv')
@@ -131,8 +131,8 @@ def test_execute_invalid_single_csv_reader():
 
 
 def test_execute_invalid_multiple_csv_reader():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file_1 = _generate_csv_file(folder_path, 'test1.csv')
@@ -269,8 +269,8 @@ def test_extract_all_csv_reader_with_data():
 
 
 def test_load_then_execute_csv_reader():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file = _generate_csv_file(folder_path, 'test.csv')
@@ -298,8 +298,8 @@ def test_load_then_execute_csv_reader():
 
 
 def test_load_then_execute_csv_reader_no_key():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file = _generate_csv_file(folder_path, 'test.csv')
@@ -327,8 +327,8 @@ def test_load_then_execute_csv_reader_no_key():
 
 
 def test_empty_csv_reader():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file = _generate_csv_file(folder_path, 'test.csv', empty=True)
@@ -352,8 +352,8 @@ def test_empty_csv_reader():
 
 
 def test_csv_reader_metadata():
-    _, folder, _ = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
 
     csv_file = _generate_csv_file(folder_path, 'test.csv')

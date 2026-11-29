@@ -2,245 +2,115 @@
 # SPDX-License-Identifier: MIT
 
 import ast
-import json
+import importlib
 import os
-from collections import OrderedDict
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 import pydash
-from InquirerPy.base.control import Choice
-from slugify import slugify
 
+import onecode  # noqa: F401 - element calls are evaluated as `onecode.<element>(...)`
 from onecode.pycg.pycg import CallGraphGenerator as _CallGraphGenerator
 from onecode.pycg.utils.constants import CALL_GRAPH_OP as _CALL_GRAPH_OP
 
-from ..base.enums import Env
 from ..base.project import Project
+from ..elements.input_element import InputElement
 from ..utils.module import get_call_graph_entry_files
 
+ENTRY_POINT = "main.run"
+"""Call-graph name of the app's entry function: `run()` in `main.py`."""
 
-def get_flows(project_path: str) -> Dict:
+
+def _graph_key(name: str) -> str:
     """
-    Get the flows configuration as stored at the OneCode project's root (filename is given by the
-    variable `Env.ONECODE_CONFIG_FILE`).
-
-    Args:
-        project_path: Path to the root of the OneCode project.
-
-    Returns:
-        The JSON content of the OneCode project flow configuration as a dictionnary.
+    Normalize a call-graph name across platforms: module names are dotted (`lib.stats.mean`),
+    and a path separator left in one (`lib\\stats.mean` on Windows) becomes a dot too.
 
     """
-    config_file = os.path.join(project_path, Env.ONECODE_CONFIG_FILE)
-    config = []
-    if os.path.exists(config_file):
-        with open(config_file, 'r') as f:
-            config = json.load(f)
-
-    return config
-
-
-def _get_flow_choices(project_path: str) -> List[Choice]:     # pragma: no cover
-    """
-    Internal function for CLI commands to get the existing OneCode project's flows as interactive
-    Choice for InquirerPy.
-
-    Args:
-        project_path: Path to the root of the OneCode project.
-
-    Returns:
-        Flow id and label as InquirerPy Choices.
-
-    """
-    flows = get_flows(project_path)
-    choices = [Choice(value=gf['file'], name=gf['label']) for gf in flows]
-    choices.append(Choice(value=None, name="Put at the end"))
-    return choices
-
-
-def _add_flow(
-    project_path: str,
-    name: Optional[str],
-    before: Optional[str] = None
-) -> None:
-    """
-    Internal function to add a flow to an existing OneCode project.
-
-    Args:
-        project_path: Path to the root of the OneCode project.
-        name: Name of the new flow to add. Note that the name will be slugified, i-e all special
-            characters and whitespaces will be converted to "_". See `slugify` for more information.
-        before: Insert the new flow before this flow id. Set it to None to put it in last position.
-
-    Raises:
-        ValueError: if the flow name is empty or is already used.
-
-    """
-    # check names are provided
-    if not name:
-        raise ValueError("Empty flow name")
-
-    runner_name = slugify(name, separator='_')
-
-    # get content of existing config file if any
-    config_file = os.path.join(project_path, Env.ONECODE_CONFIG_FILE)
-    flows = get_flows(project_path)
-
-    # ensure flow doesn't already exist
-    if pydash.find(flows, lambda x: x['file'] == runner_name) is not None:
-        raise ValueError(f'Flow {name} is already registered, please pick another name')
-
-    # insert flow before a given one or append to end of the flows
-    idx = pydash.find_index(flows, lambda x: x['file'] == before)
-    if idx < 0:
-        idx = len(flows)
-    pydash.splice(flows, idx, 0, {"file": runner_name, "label": name, "attributes": {}})
-
-    # write out the runner template
-    with open(os.path.join(project_path, 'flows', f'{runner_name}.py'), 'w') as f:
-        f.write(f"""
-# This file is your entry point:
-# - add you Python files and folder inside this 'flows' folder
-# - add your imports
-# - just don't change the name of the function 'run()' nor this filename ('{runner_name}.py')
-#   and everything is gonna be ok.
-#
-# Remember: everything is gonna be ok in the end: if it's not ok, it's not the end.
-# Alternatively, ask for help at https://github.com/deeplime-io/onecode/issues
-
-import onecode
-
-
-def run():
-    onecode.Logger.info(
-        \"""
-        #####################################################################
-        ###> Hello from {name}!
-        ###> Fill in this run() function with something awesome!
-        #####################################################################
-        \"""
-    )
-""")
-
-    # write out the new config
-    with open(config_file, 'w') as f:
-        json.dump(flows, f, indent=4)
-
-
-def _flow_module_name(name: str) -> str:
-    if name.startswith('flows.'):
-        return name[len('flows.'):]
-    if name.startswith('flows\\'):
-        return name[len('flows\\'):]
-    return name
-
-
-def _resolve_graph_key(name: str, graph: Dict) -> str:
-    """
-    Resolve a PyCG graph key across platform naming differences.
-
-    On Windows, PyCG keeps path separators in module namespaces (``flows\\step1.run``)
-    while Linux uses dots (``flows.step1.run``). Relative imports inside ``flows/``
-    are often keyed as ``utils.xx`` while the analyzed module lives under
-    ``flows\\utils.xx``.
-    """
-    if name in graph:
-        return name
-
-    module_name = _flow_module_name(name)
-    candidates = [
-        f'flows.{module_name}',
-        name,
-        f'flows\\{module_name}',
-    ]
-
-    for candidate in candidates:
-        if candidate in graph:
-            return candidate
-
-    return name
+    return name.replace('\\', '.')
 
 
 def extract_calls(
     entry_point: str,
     graph: Dict,
     calls: List[Dict[str, str]],
-    verbose: bool = False
+    verbose: bool = False,
+    _visited: Optional[Set[str]] = None
 ) -> None:
     """
-    Given a code Call Graph, extract only the code calls related to OneCode-like elements. This
-    includes built-in input/output elements from OneCode and also any registered element coming from
-    `onecode_ext` as well as derived OneCode packages.
+    Given a code Call Graph, extract only the code calls related to OneCode elements, walking
+    the graph from the given entry point.
 
     Args:
         entry_point: Call Graph function name from which to start the extraction from, e.g.
-            `flows.my_flow.run`.
+            `main.run`.
         graph: Enriched call graph produced by the vendored generator in `onecode.pycg`
             (Apache-2.0, derived from PyCG).
         calls: List of calls as `{"func": <function_name>, "loc": <code_to_eval>}` where results
-            are aggregated. These `calls` are typically piped to the `process` functions for JSON
-            extraction.
+            are aggregated. These `calls` are typically piped to
+            [`process()`][onecode.cli.utils.process] for JSON extraction.
         verbose: If True, print out debug information such as elements being processed.
 
     """
     # Elements are registered using class name, e.g.: onecode.TextInput
     # However here we are dealing with their snake case counterpart, e.g.: onecode.text_input
-    # So we need to snake case the 2nd part of it (the 1st part may not necessarily be snake case)
     registered_elements = {
         f"{ent.split('.')[0]}.{pydash.snake_case(ent.split('.')[1])}"
         for ent in Project().registered_elements
     }
 
-    entry_point = _resolve_graph_key(entry_point, graph)
+    if _visited is None:
+        _visited = set()
+        graph = {_graph_key(k): v for k, v in graph.items()}
 
-    if entry_point in graph:
-        for fn in graph[entry_point]:
-            if fn['normed'] in registered_elements:
-                if verbose:
-                    print(f" >> ({entry_point}) function {fn['normed']} ✅")
+    entry_point = _graph_key(entry_point)
+    if entry_point in _visited or entry_point not in graph:
+        return
+    _visited.add(entry_point)
 
-                # replace original function name with normed name
-                code = ast.parse(fn['code'])
-                code.body[0].value.func = ast.parse(fn['normed'])
-                calls.append({
-                    "func": fn['normed'],
-                    "loc": ast.unparse(code).strip()
-                })
-            else:
-                if verbose:
-                    print(f" >> ({entry_point}) function {fn['normed']} ⏩")
+    for fn in graph[entry_point]:
+        normed = _graph_key(fn['normed'])
 
-                next_point = _resolve_graph_key(fn['normed'], graph)
-                extract_calls(next_point, graph, calls)
+        if normed in registered_elements:
+            if verbose:
+                print(f" >> ({entry_point}) function {normed} ✅")
+
+            # replace original function name with normed name
+            code = ast.parse(fn['code'])
+            code.body[0].value.func = ast.parse(normed)
+            calls.append({
+                "func": normed,
+                "loc": ast.unparse(code).strip()
+            })
+        else:
+            if verbose:
+                print(f" >> ({entry_point}) function {normed} ⏩")
+
+            extract_calls(normed, graph, calls, verbose, _visited)
 
 
 def process_call_graph(
-    project_path: str = None,
+    project_path: Optional[str] = None,
     verbose: bool = False
-) -> OrderedDict:
+) -> List[Dict[str, str]]:
     """
-    Process a OneCode project to extract the code calls related to OneCode-like elements.
+    Process a OneCode project to extract the code calls related to OneCode elements, in call
+    order, starting from the `run()` function of its `main.py`. Code that `main.py` imports
+    (modules or packages next to it) is followed.
 
     Args:
-        project_path: Path to the root of the OneCode project.
+        project_path: Path to the root of the OneCode project. Defaults to the working directory.
         verbose: If True, print out debug information such as elements being processed.
 
     Raises:
-        FileNotFoundError: if the OneCode project configuration file is not found.
+        RuntimeError: if the folder is a OneCode 1.x project (it holds a `.onecode.json`).
+        FileNotFoundError: if `main.py` is missing.
 
     Returns:
-        The list of OneCode-like elements code statements ready to be evaluated.
+        The list of OneCode elements code statements ready to be evaluated, as
+        `{"func": <function_name>, "loc": <code_to_eval>}`.
 
     """
-    if project_path is None:
-        project_path = os.getcwd()
-    else:
-        project_path = os.path.abspath(project_path)
-
-    if not os.path.isfile(os.path.join(project_path, Env.ONECODE_CONFIG_FILE)):
-        raise FileNotFoundError('Ensure you are at the root of your OneCode project')
-
-    statements = OrderedDict()
+    project_path = os.path.abspath(project_path if project_path is not None else os.getcwd())
     entry_files = get_call_graph_entry_files(project_path)
 
     cg = _CallGraphGenerator(
@@ -250,20 +120,71 @@ def process_call_graph(
         _CALL_GRAPH_OP
     )
     cg.analyze()
-    flow_graph = cg.output_enriched()
 
-    for flow in get_flows(project_path):
-        label = flow["label"]
-        file = flow['file']
+    calls = []
+    extract_calls(ENTRY_POINT, cg.output_enriched(), calls, verbose)
 
-        print(f"Processing {label}...")
+    return calls
 
-        calls = []
-        extract_calls(f"flows.{file}.run", flow_graph, calls, verbose)
 
-        statements[label] = {
-            "entry_point": file,
-            "calls": calls
-        }
+def _element_class(func: str) -> type:
+    """
+    Get the element class behind an element function name, e.g. `onecode.TextInput` for
+    `onecode.text_input`.
 
-    return statements
+    """
+    module, name = func.rsplit('.', 1)
+    return getattr(importlib.import_module(module), pydash.pascal_case(name))
+
+
+def process(calls: List[Dict[str, str]]) -> Dict[str, Any]:
+    """
+    Evaluate the given calls such as:
+    - only input elements are considered, output elements are skipped.
+    - result of evaluation is interpreted as (key, value) and aggregated in the final
+        dictionnary returned by this function, in call order.
+
+    Ensure the proper `Project().mode` is set before calling this function (as it will control
+    the evaluation of the code call). This function is typically used for `InputElement` JSON
+    extraction. Although `onecode-extract` and `onecode-build` directly pipe the calls from the
+    code call graph (through [`process_call_graph()`][onecode.cli.utils.process_call_graph]), you
+    may input your own code calls (see example below).
+
+    Args:
+        calls: List of `{"func": <function_name>, "loc": <code_to_eval>}` where `func` is the name
+            of the function corresponding to the `InputElement` (i-e its snake case form), and
+            `loc` is the "line of code" to evaluate through the Python interpreter.
+
+    Returns:
+        A dictionnary containing the results of the code evaluation associated to their key id.
+
+    !!! example
+        ```py
+        from onecode import Mode, Project
+        from onecode.cli.utils import process, process_call_graph
+
+        Project().mode = Mode.EXTRACT_ALL
+
+        # processing a single call of Slider element
+        process([{"func": "onecode.slider", "loc": "onecode.slider('my_slider', 0.4)"}])
+        # => returns the JSON for this parameter, i-e:
+        # { "my_slider": { "kind": "Slider", "value": 0.4, "label": "my_slider", ... } }
+
+        # piping the entire call graph of a OneCode Project
+        params = process(process_call_graph(project_path))
+        ```
+
+    """
+    params = {}
+
+    for code in calls:
+        try:
+            if issubclass(_element_class(code['func']), InputElement):
+                k, v = eval(code['loc'])
+                params[k] = v
+
+        except Exception as e:
+            print(f"=> {code['loc']}")
+            print('Error ', e)
+
+    return params

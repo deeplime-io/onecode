@@ -31,6 +31,7 @@ nav:
           - Input Elements: reference/elements/input_elements_api.md
           - Output Elements: reference/elements/output_elements_api.md
       - Base:
+          - Running an app: reference/base/app.md
           - Logger: reference/base/logger.md
           - Enumerator: reference/base/enums.md
           - Project: reference/base/project.md

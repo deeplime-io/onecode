@@ -1,169 +1,113 @@
 import json
 import os
-import shutil
 
-from onecode.cli.add import add
+import pytest
+
+from onecode import Mode, Project
 from onecode.cli.create import create
-from tests.utils.flow_cli import _clean_flow, _generate_flow_name, run_project
+from tests.utils.app import _clean_folder, _generate_app_name, run_project
 
 
-def test_single_flow_execution():
-    flow_name, flow_folder, flow_id = _generate_flow_name()
+def _create_app(body: str = None):
+    app_name, app_folder = _generate_app_name()
 
-    tmp = _clean_flow(flow_folder)
-    create(tmp, flow_name, cli=False)
+    tmp = _clean_folder(app_folder)
+    app_dir = create(tmp, app_name, cli=False)
 
-    flow_dir = os.path.join(tmp, flow_folder)
+    if body is not None:
+        with open(os.path.join(app_dir, 'main.py'), 'w') as f:
+            f.write(f"""import onecode
 
-    with open(os.path.join(flow_dir, 'flows', f'{flow_id}.py'), 'a') as f:
-        f.write("""
-    with open("stdout.txt", 'w') as f:
-        f.write("Flow just executed!")
+
+def run():
+{body}
+
+
+if __name__ == "__main__":
+    onecode.main(run)
 """)
 
-    run_project(flow_dir)
-
-    with open(os.path.join(flow_dir, 'stdout.txt')) as f:
-        assert f.read() == "Flow just executed!"
-
-    shutil.rmtree(flow_dir)
+    return app_folder, app_dir
 
 
-def test_multiple_flows_execution():
-    flow_name, flow_folder, flow_id = _generate_flow_name()
+def test_skeleton_execution(capsys):
+    app_folder, app_dir = _create_app()
 
-    tmp = _clean_flow(flow_folder)
-    flow_dir = os.path.join(tmp, flow_folder)
+    manifest = run_project(app_dir)
 
-    create(tmp, flow_name, cli=False)
-    with open(os.path.join(flow_dir, 'flows', f'{flow_id}.py'), 'a') as f:
-        f.write("""
-    with open("stdout.txt", 'a') as f:
-        f.write("Flow 3 just executed!")
-""")
+    assert "[INFO] main.py:6 - Hello World!" in capsys.readouterr().out
+    assert manifest == os.path.join(app_dir, 'data', 'outputs', 'MANIFEST.txt')
+    assert Project().mode == Mode.EXECUTE
+    assert Project().data == {"name": "World"}
 
-    add(os.path.join(tmp, flow_folder), 'New Flow', flow_id, False)
-    with open(os.path.join(flow_dir, 'flows', 'new_flow.py'), 'a') as f:
-        f.write("""
-    with open("stdout.txt", 'a') as f:
-        f.write("Flow 1 just executed!")
-""")
-
-    add(os.path.join(tmp, flow_folder), 'Another Flow', 'no flow', False)
-    with open(os.path.join(flow_dir, 'flows', 'another_flow.py'), 'a') as f:
-        f.write("""
-    with open("stdout.txt", 'a') as f:
-        f.write("Flow 4 just executed!")
-""")
-
-    add(os.path.join(tmp, flow_folder), 'Yet Another Flow', flow_id, False)
-    with open(os.path.join(flow_dir, 'flows', 'yet_another_flow.py'), 'a') as f:
-        f.write("""
-    with open("stdout.txt", 'a') as f:
-        f.write("Flow 2 just executed!")
-""")
-
-    run_project(flow_dir)
-
-    with open(os.path.join(flow_dir, 'stdout.txt')) as f:
-        assert f.read() == (
-            "Flow 1 just executed!"
-            "Flow 2 just executed!"
-            "Flow 3 just executed!"
-            "Flow 4 just executed!"
-        )
-
-    shutil.rmtree(flow_dir)
+    _clean_folder(app_folder)
 
 
-def test_single_flow_execution_in_multi_flows():
-    flow_name, flow_folder, flow_id = _generate_flow_name()
-
-    tmp = _clean_flow(flow_folder)
-    flow_dir = os.path.join(tmp, flow_folder)
-
-    create(tmp, flow_name, cli=False)
-    with open(os.path.join(flow_dir, 'flows', f'{flow_id}.py'), 'a') as f:
-        f.write("""
-    with open("stdout.txt", 'a') as f:
-        f.write("Flow 3 just executed!")
-""")
-
-    add(os.path.join(tmp, flow_folder), 'New Flow', flow_id, False)
-    with open(os.path.join(flow_dir, 'flows', 'new_flow.py'), 'a') as f:
-        f.write("""
-    with open("stdout.txt", 'a') as f:
-        f.write("Flow 1 just executed!")
-""")
-
-    add(os.path.join(tmp, flow_folder), 'Another Flow', 'no flow', False)
-    with open(os.path.join(flow_dir, 'flows', 'another_flow.py'), 'a') as f:
-        f.write("""
-    with open("stdout.txt", 'a') as f:
-        f.write("Flow 4 just executed!")
-""")
-
-    add(os.path.join(tmp, flow_folder), 'Yet Another Flow', flow_id, False)
-    with open(os.path.join(flow_dir, 'flows', 'yet_another_flow.py'), 'a') as f:
-        f.write("""
-    with open("stdout.txt", 'a') as f:
-        f.write("Flow 2 just executed!")
-""")
-
-    run_project(flow_dir, ["--flow", "another_flow"])
-
-    with open(os.path.join(flow_dir, 'stdout.txt')) as f:
-        assert f.read() == (
-            "Flow 4 just executed!"
-        )
-
-    shutil.rmtree(flow_dir)
-
-
-def test_single_flow_execution_in_multi_flows_with_params():
-    flow_name, flow_folder, flow_id = _generate_flow_name()
-
-    tmp = _clean_flow(flow_folder)
-    flow_dir = os.path.join(tmp, flow_folder)
-
-    create(tmp, flow_name, cli=False)
-    with open(os.path.join(flow_dir, 'params.json'), 'w') as f:
-        json.dump({"my_var": 15.6}, f)
-
-    with open(os.path.join(flow_dir, 'flows', f'{flow_id}.py'), 'a') as f:
-        f.write("""
-    with open("stdout.txt", 'a') as f:
-        f.write("Flow 3 just executed!")
-""")
-
-    add(os.path.join(tmp, flow_folder), 'New Flow', flow_id, False)
-    with open(os.path.join(flow_dir, 'flows', 'new_flow.py'), 'a') as f:
-        f.write("""
-    with open("stdout.txt", 'a') as f:
-        f.write("Flow 1 just executed!")
-""")
-
-    add(os.path.join(tmp, flow_folder), 'Another Flow', 'no flow', False)
-    with open(os.path.join(flow_dir, 'flows', 'another_flow.py'), 'a') as f:
-        f.write("""
+def test_execution_with_params():
+    app_folder, app_dir = _create_app("""
     x = onecode.slider("my_var", 12.3, min=12, max=16, step=0.1)
 
-    with open("stdout.txt", 'a') as f:
-        f.write(f"Flow {x} just executed!")
+    with open("stdout.txt", 'w') as f:
+        f.write(f"Run with {x}")
 """)
 
-    add(os.path.join(tmp, flow_folder), 'Yet Another Flow', flow_id, False)
-    with open(os.path.join(flow_dir, 'flows', 'yet_another_flow.py'), 'a') as f:
-        f.write("""
-    with open("stdout.txt", 'a') as f:
-        f.write("Flow 2 just executed!")
+    run_project(app_dir)
+    with open(os.path.join(app_dir, 'stdout.txt')) as f:
+        assert f.read() == "Run with 12.3"
+
+    with open(os.path.join(app_dir, 'params.json'), 'w') as f:
+        json.dump({"my_var": 15.6}, f)
+
+    run_project(app_dir, ["params.json"])
+    with open(os.path.join(app_dir, 'stdout.txt')) as f:
+        assert f.read() == "Run with 15.6"
+
+    assert Project().mode == Mode.LOAD_THEN_EXECUTE
+
+    _clean_folder(app_folder)
+
+
+def test_execution_with_local_modules():
+    app_folder, app_dir = _create_app("""
+    from helpers import shout
+    from pkg.text import repeat
+
+    with open("stdout.txt", 'w') as f:
+        f.write(repeat(shout(onecode.text_input("word", "hi")), 2))
 """)
 
-    run_project(flow_dir, ["--flow", "another_flow", "params.json"])
+    with open(os.path.join(app_dir, 'helpers.py'), 'w') as f:
+        f.write("def shout(x):\n    return x.upper()\n")
 
-    with open(os.path.join(flow_dir, 'stdout.txt')) as f:
-        assert f.read() == (
-            "Flow 15.6 just executed!"
-        )
+    os.makedirs(os.path.join(app_dir, 'pkg'))
+    with open(os.path.join(app_dir, 'pkg', '__init__.py'), 'w') as f:
+        f.write("")
+    with open(os.path.join(app_dir, 'pkg', 'text.py'), 'w') as f:
+        f.write("def repeat(x, n):\n    return ' '.join([x] * n)\n")
 
-    shutil.rmtree(flow_dir)
+    run_project(app_dir)
+
+    with open(os.path.join(app_dir, 'stdout.txt')) as f:
+        assert f.read() == "HI HI"
+
+    _clean_folder(app_folder)
+
+
+def test_execution_missing_params_file():
+    app_folder, app_dir = _create_app()
+
+    with pytest.raises(FileNotFoundError) as excinfo:
+        run_project(app_dir, ["missing.json"])
+
+    assert str(excinfo.value) == "Input parameters file missing.json does not exist"
+
+    _clean_folder(app_folder)
+
+
+def test_execution_flow_option_removed():
+    app_folder, app_dir = _create_app()
+
+    with pytest.raises(SystemExit):
+        run_project(app_dir, ["--flow", "my_flow"])
+
+    _clean_folder(app_folder)

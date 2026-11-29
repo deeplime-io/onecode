@@ -2,80 +2,64 @@
 # SPDX-License-Identifier: MIT
 
 import argparse
-import importlib
 import json
 import os
-from typing import Dict, List
+from typing import Any, Dict, Optional
 
-import onecode  # noqa
-
-from ..base.enums import *  # noqa
-from ..base.enums import ElementType, Mode
+from ..base.enums import Mode
 from ..base.project import Project
-from .utils import process_call_graph
+from .utils import process, process_call_graph
 
 
-def process(calls: List[Dict[str, str]]) -> Dict:
+def build_gui(
+    project_path: Optional[str] = None,
+    verbose: bool = False
+) -> Dict[str, Any]:
     """
-    Evaluate the given calls such as:
-    - only `ElementType.INPUT` are considered.
-    - result of evaluation is interpreted as (key, value) and aggregated in the final
-        dictionnary returned by this function.
+    Build the UI description of a OneCode app for OneCode Cloud: a flat object keyed by element
+    key, in call order. Each entry holds the element's attributes (as written by
+    `onecode-extract --all`) plus:
 
-    Ensure the proper `Project().mode` is set before calling this function (as it will control
-    the evaluation of the code call). This function is typically used for `InputElement` JSON
-    extraction. Although the `extract_json()` function directly pipes the calls from the code
-    call graph (through `process_call_graph()`), you may input your own code calls (see example
-    below).
+    - `metadata`: whether the element provides metadata to the UI.
+    - `depends_on`: keys of the elements this element's attributes depend on.
+    - `dependencies`: keys of the elements whose attributes depend on this element.
 
     Args:
-        calls: List of `{"func": <function_name>, "loc": <code_to_eval>}` where `func` is the name
-            of the function corresponding to the `InputElement` (i-e its snake case form - see the
-            element developer section for more info), and `loc` is the "line of code" to evaluate
-            through the Python interpreter.
+        project_path: Path to the root of the OneCode project. Defaults to the working directory.
+        verbose: If True, print out debug information.
+
+    Raises:
+        ValueError: if an element key is made of digits only: JavaScript orders such keys first,
+            so the UI would lose the call order.
 
     Returns:
-        A dictionnary containing the results of the code evaluation associated to their key id.
-
-    !!! example
-        ```py
-        Project().mode = Mode.EXTRACT_ALL
-
-        # processing a single call of Slider element
-        process([{"func": "onecode.slider", "loc": "onecode.slider('my_slider', 0.4)"}])
-        # => returns the JSON for this parameter, i-e:
-        # { kind: Slider, value: 0.4, label: 'my_slider', ... }
-
-        # processing a single call of a custom MyBox element
-        process([{"func": "onecode_ext.my_box", "loc": "onecode_ext.my_box('my_box', 'X')"}])
-        # => returns the JSON for this parameter, i-e:
-        # { kind: MyBox, value: 'X', label: 'my_box', ... }
-
-        # piping the entire call graph of a OneCode Project
-        statements = process_call_graph(project_path)
-        for v in statements.values():
-            p = process(v["calls"])
-            # ...
-
-        ```
+        The UI description.
 
     """
-    params = {}
+    Project().mode = Mode.BUILD_GUI
+    items = process(process_call_graph(project_path, verbose))
 
-    for code in calls:
-        try:
-            t = eval(f"{code['func']}_type")
+    numeric_keys = [key for key in items if key.isdigit()]
+    if numeric_keys:
+        raise ValueError(
+            f"Element keys cannot be made of digits only: {', '.join(numeric_keys)}"
+        )
 
-            # output are skipped
-            if t == ElementType.INPUT:
-                k, v = eval(f"{code['loc']}")
-                params[k] = v
+    # refactor dependencies for easier triggering from the UI
+    deps = {}
+    for key, props in items.items():
+        props["dependencies"] = []
 
-        except Exception as e:
-            print(f"=> {code['loc']}")
-            print('Error ', e)
+        for elt in props["depends_on"]:
+            deps.setdefault(elt, [])
+            if key not in deps[elt]:
+                deps[elt].append(key)
 
-    return params
+    for elt_from, elt_to in deps.items():
+        if elt_from in items:
+            items[elt_from]["dependencies"] = elt_to
+
+    return items
 
 
 def extract_gui(
@@ -84,7 +68,8 @@ def extract_gui(
     verbose: bool = False
 ) -> None:
     """
-    Generate the UI JSON format for OneCode Cloud.
+    Write the UI description of a OneCode app (see
+    [`build_gui()`][onecode.cli.build.build_gui]) to a JSON file, typically `app_ui.json`.
 
     Args:
         project_path: Path to the root of the OneCode project.
@@ -92,64 +77,35 @@ def extract_gui(
         verbose: If True, print out debug information.
 
     """
-    Project().mode = Mode.BUILD_GUI
-    statements = process_call_graph(project_path, verbose)
-
-    schema = []
-
-    for flow, cg in statements.items():
-        p = process(cg["calls"])
-        cur_flow = {
-            "id": cg["entry_point"],
-            "label": flow,
-            "items": p
-        }
-
-        # refactor dependencies for easier triggering from the UI
-        deps = {}
-        for key, props in p.items():
-            props["dependencies"] = []
-
-            for elt in props["depends_on"]:
-                if elt not in deps:
-                    deps[elt] = set()
-                deps[elt].add(key)
-
-        for elt_from, elt_to in deps.items():
-            cur_flow["items"][elt_from]["dependencies"] = list(elt_to)
-
-        schema.append(cur_flow)
+    items = build_gui(project_path, verbose)
 
     with open(to_file, 'w') as out:
-        json.dump(schema, out, indent=4)
+        json.dump(items, out, indent=4)
 
 
 def main() -> None:   # pragma: no cover
     """
     ```bash
-    usage: onecode-start [-h] [--modules [MODULES [MODULES ...]]] [--verbose]
+    usage: onecode-build [-h] [--output_file OUTPUT_FILE] [--path PATH] [--verbose]
 
-    Extract OneCode UI schema to JSON file.
+    Write the OneCode app UI description (app_ui.json) for OneCode Cloud.
 
-    optional arguments:
+    options:
       -h, --help            show this help message and exit
-      --modules [MODULES [MODULES ...]]
-                            Optional list of modules to import first
+      --output_file OUTPUT_FILE
+                            Path to the output JSON file
+      --path PATH           Path to the project root directory if not the current working directory
       --verbose             Print verbose information when processing files
     ```
 
     """
-    parser = argparse.ArgumentParser(description='Extract OneCode UI schema to JSON file.')
+    parser = argparse.ArgumentParser(
+        description='Write the OneCode app UI description (app_ui.json) for OneCode Cloud.'
+    )
     parser.add_argument(
         '--output_file',
         default='app_ui.json',
         help='Path to the output JSON file'
-    )
-    parser.add_argument(
-        '--modules',
-        nargs='*',
-        default=[],
-        help='Optional list of modules to import first'
     )
     parser.add_argument(
         '--path',
@@ -163,18 +119,9 @@ def main() -> None:   # pragma: no cover
     )
     args = parser.parse_args()
 
-    # optionally load required modules dynamically,
-    # typically modules extending OneCode
-    for mod in args.modules:
-        globals()[mod] = importlib.import_module(mod)
-
-    # register elements from OneCode inline extensions if any
-    # globals()['onecode_ext'] = register_ext_module()
-
     project_path = args.path if args.path is not None else os.getcwd()
 
     out_filename = args.output_file if args.output_file.endswith('.json') \
         else f'{args.output_file}.json'
 
-    print('\n')
     extract_gui(project_path, out_filename, args.verbose)

@@ -17,15 +17,13 @@ from .singleton import Singleton
 class Project(metaclass=Singleton):
     """
     Single Project object to centralize OneCode project data, such as the data path,
-    parameter values, registered elements, flow currently running, current running
-    mode, etc.
+    parameter values, registered elements, current running mode, etc.
 
     See [`reset()`][onecode.base.project.Project.reset] for Project default's initialization.
 
     Attributes:
         registered_elements: List of elements registered for processing.
         mode: Control how elements are processed.
-        current_flow: ID of the flow currently running.
         data_root: Path to the data folder.
         data: Dictionnary containing the data values from interpreted elements.
         config: Dictionnary containing the project configuration.
@@ -47,7 +45,7 @@ class Project(metaclass=Singleton):
         where the project is run if existing (typically the OneCode project data folder), otherwise
         to the current working directory.
         - mode is `Mode.CONSOLE`.
-        - currently running flow and data are None.
+        - data is None.
         - registered elements default to the OneCode ones unless `keep_registered_elements` is True.
 
         Args:
@@ -78,19 +76,13 @@ class Project(metaclass=Singleton):
             }
 
         self._mode = Mode.CONSOLE
-        self._flow = None
         self._data = None
 
         # get string config from env variables starting with ONECODE_CONFIG_
         # get flag config from env variables starting with ONECODE_FLAG_
         self._config = {
-            ConfigOption.FLUSH_STDOUT: False,
-            ConfigOption.LOGGER_COLOR: True,
             ConfigOption.LOGGER_TIMESTAMP: True,
-            ConfigOption.CHECK_MODULES: False,
             ConfigOption.CLOUD_ENV: False,
-            ConfigOption.API_URL: 'https://api.onecode.rocks/v1',
-            ConfigOption.API_TIMEOUT: 5,
             **{k[len("ONECODE_CONFIG_"):]: os.environ[k]
                 for k in os.environ if k.startswith("ONECODE_CONFIG_")},
             **{k[len("ONECODE_FLAG_"):]: bool(ast.literal_eval(os.environ[k]))
@@ -115,7 +107,7 @@ class Project(metaclass=Singleton):
     ) -> None:
         """
         Register the given element as part of the elements to be processed. The element must be of
-        the form '<module>.<class_name>', e.g. `onecode_ext.MyInput`
+        the form '<module>.<class_name>', e.g. `onecode.TextInput`
 
         Args:
             element_name: Python name of the element (i-e class name).
@@ -158,28 +150,6 @@ class Project(metaclass=Singleton):
 
         """
         self._mode = mode
-
-    @property
-    def current_flow(self) -> Optional[str]:
-        """
-        Get the currently running flow. If no flow is running, None is returned. It is automatically
-        set when OneCode project is run through the main entry point (i-e
-        `python main.py` or `onecode-start`)
-
-        """
-        return self._flow
-
-    @current_flow.setter
-    def current_flow(
-        self,
-        flow: str
-    ) -> None:
-        """
-        Set the currently running flow. This is automatically set when OneCode project is run
-        through the main entry point (i-e `python main.py` or `onecode-start`)
-
-        """
-        self._flow = flow
 
     @property
     def data_root(self) -> str:
@@ -250,9 +220,8 @@ class Project(metaclass=Singleton):
 
     def get_output_manifest(self) -> str:
         """
-        Get the path to the current flow manifest file, typically
-        `<data_root>/outputs/<flow>/MANIFEST.txt`. If the path does not exist, it is automatically
-        created.
+        Get the path to the run's output manifest file, `<data_root>/outputs/MANIFEST.txt`.
+        The `outputs` folder is created if it does not exist.
 
         The manifest file is a collection of output data attributes: there would typically be one
         entry per output file, each entry containing attributes information. Each line is a JSON
@@ -268,18 +237,11 @@ class Project(metaclass=Singleton):
             ```
 
         Returns:
-            Path to the output MANIFEST.txt file for the currently running flow.
+            Path to the output MANIFEST.txt file.
 
         """
-
-        output_manifest = self.get_output_path(
-            os.path.join(self.current_flow, "MANIFEST.txt")
-        )
-
-        # create output directory if not already present
-        manifest_dir = os.path.dirname(output_manifest)
-        if not os.path.isdir(manifest_dir):
-            os.makedirs(os.path.join(manifest_dir, '.locks'), exist_ok=True)
+        output_manifest = self.get_output_path("MANIFEST.txt")
+        os.makedirs(os.path.join(os.path.dirname(output_manifest), '.locks'), exist_ok=True)
 
         return output_manifest
 
@@ -385,7 +347,8 @@ class Project(metaclass=Singleton):
         output: Dict
     ) -> None:
         """
-        Write data to the output manifest file corresponding to the currently running flow.
+        Write data to the run's output manifest file
+        (see [`get_output_manifest()`][onecode.base.project.Project.get_output_manifest]).
         This function is thread and process-safe, i-e if there is concurrent writing to the
         manifest file (e.g. parallelization through multiprocessing), writing will be queued so
         that there is no overwrite or other side-effect. The file will therefore be valid and

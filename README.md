@@ -1,4 +1,4 @@
-![onecode_logo](https://github.com/deeplime-io/onecode/raw/1.x/docs/assets/onecode.jpg)
+![onecode_logo](https://github.com/deeplime-io/onecode/raw/2.x/docs/assets/onecode.jpg)
 
 ![GitHub release](https://img.shields.io/github/v/release/deeplime-io/onecode?sort=semver)
 ![PyPI - License](https://img.shields.io/pypi/l/onecode)
@@ -8,122 +8,103 @@
 ![Linux supported](https://img.shields.io/badge/platform-windows-4287f5?logo=windows)
 ![MacOS supported](https://img.shields.io/badge/platform-macos-dedcde?logo=apple)
 [![Maintainability](https://api.codeclimate.com/v1/badges/df236aa4b4ab765ba7db/maintainability)](https://codeclimate.com/github/deeplime-io/onecode/maintainability)
-[![Coverage](https://codecov.io/gh/deeplime-io/onecode/branch/1.x/graph/badge.svg?token=BF54VNGWM5)](https://codecov.io/gh/deeplime-io/onecode)
+[![Coverage](https://codecov.io/gh/deeplime-io/onecode/branch/2.x/graph/badge.svg?token=BF54VNGWM5)](https://codecov.io/gh/deeplime-io/onecode)
 
 ---
 
+> **OneCode 2 is for the new OneCode Cloud.** An app is a single `main.py`: flows, `.onecode.json` and
+> `onecode_ext` are gone. Apps for the legacy OneCode Cloud stay on 1.3.x, which receives security fixes
+> until 30 June 2027 (see [SECURITY.md](https://github.com/deeplime-io/onecode/security/policy)).
+> See [Upgrading from 1.x](#upgrading-from-1x).
+
 OneCode, your gateway to Python application deployment on the Cloud!
-Pssst, if you're not into rolling out your App but simply using them, check out the [OneCode Cloud user doc](https://deeplime-io.github.io/onecode/1.0.0/user_doc).
 
 * [OneCode in One Minute](#onecode-in-one-minute)
 * [Deploy on OneCode Cloud](#deploy-on-onecode-cloud)
 * [Getting Started with the OneCode API](#getting-started-with-the-onecode-api)
-* [Upgrading from 0.x](#upgrading-from-0x)
+* [Upgrading from 1.x](#upgrading-from-1x)
 * [Work in Progress](#work-in-progress)
 * [Getting Help](#getting-help)
 
 
 ## :snake: OneCode in One Minute
 
-### Install OneCode
+### Create your first OneCode app
+
+With [uv](https://docs.astral.sh/uv/):
 
 ```bash
-pip install onecode
-```
-
-### Create your first OneCode project
-
-```bash
-onecode-create
-
-# then follow the prompts
-? Enter the path where to create OneCode project: ~/
-? Enter your OneCode project name: HelloWorld
+uvx --from onecode onecode-create "Hello World"
 
 ⠋ Creating new OneCode project
-✅ Created HelloWorld OneCode project
+✅ Created Hello World OneCode project in ./Hello_World
 ```
 
-### Add your first OneCode Element
+This creates the app in a new `Hello_World` folder:
 
-Edit the file `HelloWorld/flows/helloworld.py` such as
+```
+Hello_World/
+├── main.py             # your app
+├── requirements.txt    # the packages it needs, starting with onecode>=2,<3
+├── data/               # input data, and outputs under data/outputs/
+├── README.md
+├── LICENSE
+└── .gitignore
+```
+
+### Write your app
+
+Your code goes in the `run()` function of `main.py`. Replace hard-coded values with OneCode
+**Elements**, here a text input:
+
 ```python
-from onecode import Logger, text_input
+import onecode
 
 
 def run():
-    Logger.info(f"Hello {text_input('your name', 'OneCoder')}!")
+    name = onecode.text_input("name", "World", label="Your name")
+    onecode.Logger.info(f"Hello {name}!")
 
+
+if __name__ == "__main__":
+    onecode.main(run)
 ```
 
-### Running your OneCode project
+Keep the last two lines: `onecode.main(run)` is what runs the app. Bigger apps add modules or
+packages next to `main.py` and import them as usual.
+
+### Run your app
 
 ```bash
-cd HelloWorld
-python main.py
+cd Hello_World
+uv venv
+uv pip install -r requirements.txt
+uv run python main.py
 
 # You should see the following printed
-[INFO] helloworld - |OneCode|.helloworld.py:5 - Hello OneCoder!
+2026-11-29 10:00:00,000 [INFO] main.py:6 - Hello World!
 ```
 
-By default, the OneCode text input is `OneCoder` but now can take any other values without having to change the code.
+The text input takes `World` by default, and any other value without changing the code:
+
+```bash
+uv run onecode-extract params.json   # writes {"name": "World"}: edit it
+uv run python main.py params.json
+```
 
 :tada: Congratulations, you now are a OneCoder! :tada:
 
 
 ## :volcano: Deploy on OneCode Cloud
 
-The following steps will show you how to get setup for the 1st time:
+1. Push your app to a GitHub repository.
+2. Register the app on OneCode Cloud with **Register app**, and pick the repository and branch.
+3. OneCode Cloud builds it: it installs `requirements.txt`, then runs `onecode-build` to turn
+   your input elements into the app's run form.
+4. Each run is `python main.py params.json` with the values entered in the form. Files written
+   with `file_output()` are the run's results.
 
-1. Ensure you install at least `onecode >= 1.0.0` and have a [GitHub](https://github.com) account
-    * If you have an app with a previous `onecode` version, [upgrade from 0.x](#upgrading-from-0x).
-    * [Create](#onecode-in-one-minute) your OneCode App (or use an existing one) and [push it to your GitHub account](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github).
-
-2. Request a beta-tester access [here](https://tally.so/r/mVJbWN).
-
-3. Once you received your confirmation email, login on [onecode.rocks](https://www.onecode.rocks/login).
-
-4. Register your first app
-    * From the dashboard, navigate to **Apps** in the top menubar.
-
-    ![OneCode Dashboard](https://github.com/deeplime-io/onecode/raw/1.x/docs/assets/dashboard.png)
-
-    * Click on **Register New App**.
-
-    ![OneCode Register App Step 1](https://github.com/deeplime-io/onecode/raw/1.x/docs/assets/app_rego_step_1.png)
-
-    * On your first visit, you'll need to **Link GitHub Account** to your OneCode account.
-
-    ![OneCode Register App Step 2](https://github.com/deeplime-io/onecode/raw/1.x/docs/assets/app_rego_step_2.png)
-
-    * As you are redirected to GitHub, login to your GitHub account.
-
-    ![OneCode Register App Step 3](https://github.com/deeplime-io/onecode/raw/1.x/docs/assets/app_rego_step_3.png)
-
-    * **Authorize OneCode**.
-
-    ![OneCode Register App Step 4](https://github.com/deeplime-io/onecode/raw/1.x/docs/assets/app_rego_step_4.png)
-
-    * Upon authorization, you will be redirected back to OneCode with your GitHub identity.
-    You now need to decide which repositories OneCode may access in order to build your app by
-    clicking on **GitHub App**.
-    ![OneCode Register App Step 5](https://github.com/deeplime-io/onecode/raw/1.x/docs/assets/app_rego_step_5.png)
-
-    * Choose which repositories should be accessible by OneCode.
-    Note that you can change these permissions at anytime.
-
-    ![OneCode Register App Step 6](https://github.com/deeplime-io/onecode/raw/1.x/docs/assets/app_rego_step_6.png)
-
-    * Select the repository and the branch corresponding to the OneCode App you want to deploy.
-    Choose if needed a different image and Python version than the default one.
-
-    ![OneCode Register App Step 7](https://github.com/deeplime-io/onecode/raw/1.x/docs/assets/app_rego_step_7.png)
-
-
-5. The App will then appear in your personal Apps Workspace and be automatically built.
-Each new commit that you push to the registered branch will automatically trigger a new build
-
-:tada: :tada: :tada: Congratulations, you now are an Cloud OneCoder! :tada: :tada: :tada:
+Each new commit pushed to the registered branch triggers a new build.
 
 
 ## :rocket: Getting Started with the OneCode API
@@ -146,7 +127,7 @@ as-is on your synchronized GitHub account and your App (environment and UI!) wil
 The most important part of the API are Input and Output Elements. They can be inlined within your code
 or not, that's up to you (no-disruption!), see examples below:
 
-* use [Input Elements](https://deeplime-io.github.io/onecode/1.0.0/reference/elements/element_list/#input-elements) whenever you need to expose a parameter
+* use [Input Elements](https://deeplime-io.github.io/onecode/latest/reference/elements/element_list/#input-elements) whenever you need to expose a parameter
 with a specific widget. For example:
 ```python
 # instead of: df = pd.read_csv('test.csv')
@@ -161,7 +142,7 @@ choice = dropdown('your choice', 'cat', options=['dog', 'cat', 'fish']) # not in
 Logger.info(f'Your choice is {choice}')
 ```
 
-* use [Output Elements](https://deeplime-io.github.io/onecode/1.0.0/reference/elements/element_list/#output-elements) whenever an output should be returned. For example:
+* use [Output Elements](https://deeplime-io.github.io/onecode/latest/reference/elements/element_list/#output-elements) whenever an output should be returned. For example:
 ```python
 # instead of: plt.savefig('stuff.png')
 plt.savefig(file_output('stuff', 'stuff.png'))  # inlined
@@ -172,18 +153,32 @@ with open(filepath, 'w') as f:
     # do stuff
 ```
 
-Check out the full API documentation [here](https://deeplime-io.github.io/onecode/1.0.0/reference/elements/input_elements_api)!
+Check out the full API documentation [here](https://deeplime-io.github.io/onecode/latest/reference/elements/input_elements_api)!
 
 
-## :arrow_up: Upgrading from 0.x
+## :arrow_up: Upgrading from 1.x
 
-* Ensure there is `requirements.txt` file at the root of your App and that it contains at least `onecode>=1,<2`.
+An app with one flow (the usual case) moves in a few steps:
 
-* Change all Output Elements (e.g. `image_output()`, `text_output()`, etc.) to simply `file_output()`.
+1. Move the body of `flows/<id>.py` into `main.py`, keep `def run()`, and end the file with:
+    ```python
+    if __name__ == "__main__":
+        onecode.main(run)
+    ```
+2. Move helper modules out of `flows/`, next to `main.py` or into a package, and turn relative
+   imports such as `from .utils import x` into `from utils import x`.
+3. Delete `.onecode.json`, `flows/` and any `flows/onecode_ext/`.
+4. In `requirements.txt`, change `onecode>=1,<2` to `onecode>=2,<3`.
+5. Drop reads of `Project().current_flow`. Code that opens `outputs/<flow>/MANIFEST.txt` itself
+   now opens `outputs/MANIFEST.txt`.
 
-* Remove any `section_header()` element.
+Element keys, parameters files, the `data/` layout and `file_output()` paths do not change, so
+saved parameters keep working. The OneCode 2 CLIs stop with `1.x project: pin onecode<2` when
+they find a `.onecode.json`.
 
-* Check out the [work in progress section](#work-in-progress) in case you were using advanced features.
+`python main.py` no longer takes `--flow` or `--flush`. `onecode-add`, `onecode-start`,
+`onecode-zip` and `onecode-check` are removed. See the [2.0.0 changelog](https://github.com/deeplime-io/onecode/blob/2.x/docs/changelogs/2.0.0.md)
+for the full list.
 
 
 ## :construction: Work in Progress
@@ -191,15 +186,8 @@ Check out the full API documentation [here](https://deeplime-io.github.io/onecod
 As `onecode` is still transitioning to OneCode Cloud, early versions of the OneCode Cloud don't yet
 support completely the following features:
 
-* **Multi-steps**: adding more than one flow to your App will eventually be supported. In the meantime,
-either split your app (one app per step) or merge all steps under a single one
-(you may directly update the `.onecode.json` file or create a new app and move the code to it).
-
 * **Folder Inputs**: as the cloud doesn't really have directory structures, it needs some special work.
 In the meantime, replace with multiple selection `file_input` instead.
-
-* **Custom Elements** (in custom plugin or `onecode_ext`): extra security precautions must be taken
-to allow custom UI on the Cloud. It has therefore been disabled for now.  Replace them with regular elements until the Cloud is ready for them.
 
 * **Dynamic `options`**: dynamic expressions in `options` of the `dropdown` element) is not fully
 supported yet. You can still use it, in that case, the elements will ask user to fill out values
@@ -211,13 +199,10 @@ until dynamic `optional` are supported again.
 
 * **Attribute `count`**: we go back-and-forth with this one on bringing this one to the Cloud. In the meantime, switch back to non-dynamic elements, e.g. multiple dropdown, text input collecting list of values, etc.
 
-* **Running `onecode-start`**: getting a local UI is in the works, it's a pretty big feature, thanks
-for your patience on that one.
-
 
 ## :wave: Getting Help
 
-Security reports go through [private vulnerability reporting](https://github.com/deeplime-io/onecode/security/advisories/new). See [SECURITY.md](https://github.com/deeplime-io/onecode/security/policy). Security fixes are published for the maintained `1.x` line.
+Security reports go through [private vulnerability reporting](https://github.com/deeplime-io/onecode/security/advisories/new). See [SECURITY.md](https://github.com/deeplime-io/onecode/security/policy). Security fixes are published for the latest 2.x release, and for the 1.3.x line until 30 June 2027.
 
 Issues labeled [`cra-vulnerability`](https://github.com/deeplime-io/onecode/issues?q=is%3Aissue+is%3Aopen+label%3Acra-vulnerability) come from the dependency scan. They are not the place to disclose a new flaw.
 

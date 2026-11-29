@@ -1,34 +1,64 @@
 # SPDX-FileCopyrightText: 2023-2024 DeepLime <contact@deeplime.io>
 # SPDX-License-Identifier: MIT
 
-import inspect
 import logging
 import os
 import sys
-from typing import Any, Optional
+from typing import Any, Dict, Optional, TextIO
 
-from .enums import ConfigOption, Env
+from .enums import ConfigOption
 from .project import Project
 from .singleton import Singleton
 
-_logger_stack_level = 2
-_stack_level = 2
+LOGGER_NAME = "onecode"
+"""Name of the Python logger that OneCode logs to."""
+
+# Logger.info() and the other static methods sit between the caller and logging:
+# stacklevel=2 makes the record point at the line that called Logger.info().
+_STACKLEVEL = 2
+
+
+def _use_color(stream: TextIO) -> bool:
+    """
+    Tell whether log lines written to the given stream should carry ANSI colours: only when the
+    stream is a terminal and the `NO_COLOR` environment variable is not set (see no-color.org).
+
+    Args:
+        stream: Stream the console handler writes to.
+
+    Returns:
+        True to colour log lines.
+
+    """
+    if os.environ.get("NO_COLOR"):
+        return False
+
+    isatty = getattr(stream, "isatty", None)
+    try:
+        return bool(isatty is not None and isatty())
+    except ValueError:  # pragma: no cover - closed stream
+        return False
 
 
 class ColoredFormatter(logging.Formatter):
     """
-    Logger class formatting messages in a specific way with colors interpretable
-    by the terminal/console according to the log level:
+    Format log records as:
+
+    ```bash
+    timestamp [LEVEL] filename:line - message
+    ```
+
+    The timestamp is left out when `ConfigOption.LOGGER_TIMESTAMP` is False. With `color=True`,
+    lines are coloured according to the log level:
 
     - `DEBUG` and `INFO`: grey
     - `WARNING`: yellow
     - `ERROR`: red
     - `CRITICAL`: bold red
 
-    Message is formatted like this:
-    ```bash
-    timestamp [log_level] current_flow_name - filename:LOC - actual_message
-    ```
+    Args:
+        color: True to colour the lines with ANSI codes.
+        timestamp: True to start each line with the time of the record.
 
     """
 
@@ -40,17 +70,35 @@ class ColoredFormatter(logging.Formatter):
 
     def __init__(
         self,
-        color: bool = True
+        color: bool = False,
+        timestamp: bool = True
     ):
-        super().__init__()
+        fmt = "[%(levelname)s] %(filename)s:%(lineno)d - %(message)s"
+        if timestamp:
+            fmt = f"%(asctime)s {fmt}"
+
+        super().__init__(fmt)
         self._color = color
+        self._formatters: Dict[int, logging.Formatter] = {}
+
+        if color:
+            self._formatters = {
+                level: logging.Formatter(f"{code}{fmt}{self.RESET}")
+                for level, code in (
+                    (logging.DEBUG, self.GREY),
+                    (logging.INFO, self.GREY),
+                    (logging.WARNING, self.YELLOW),
+                    (logging.ERROR, self.RED),
+                    (logging.CRITICAL, self.BOLD_RED),
+                )
+            }
 
     def format(
         self,
         record: logging.LogRecord
     ) -> str:
         """
-        Format the given record
+        Format the given record.
 
         Args:
             record: Record passing through the formatter. See
@@ -61,40 +109,30 @@ class ColoredFormatter(logging.Formatter):
             The formatted text.
 
         """
-        flow = Project().current_flow if Project().current_flow is not None else ''
-        format = f"[%(levelname)s] {flow} - %(name)s:%(lineno)d - %(message)s"
-        if Project().get_config(ConfigOption.LOGGER_TIMESTAMP):
-            format = f"%(asctime)s {format}"
-
-        formats = {
-            logging.DEBUG: f"{self.GREY}{format}{self.RESET}",
-            logging.INFO: f"{self.GREY}{format}{self.RESET}",
-            logging.WARNING: f"{self.YELLOW}{format}{self.RESET}",
-            logging.ERROR: f"{self.RED}{format}{self.RESET}",
-            logging.CRITICAL: f"{self.BOLD_RED}{format}{self.RESET}",
-        }
-
-        log_fmt = formats.get(record.levelno) if self._color else format
-        formatter = logging.Formatter(log_fmt)
-        return formatter.format(record)
+        formatter = self._formatters.get(record.levelno)
+        return formatter.format(record) if formatter is not None else super().format(record)
 
 
 class Logger(metaclass=Singleton):
     """
-    Single Logger object to handle Python logging within OneCode projects.
-    The default logging level is INFO. See
-    [`set_level()`][onecode.base.logger.Logger.set_level] to change it.
+    Single Logger object to handle Python logging within OneCode projects. All messages go to the
+    Python logger named `"onecode"` (`onecode.LOGGER_NAME`), printed to the console at the `INFO`
+    level by default. See [`set_level()`][onecode.base.logger.Logger.set_level] to change it.
+
     Use the static methods
     [`debug()`][onecode.base.logger.Logger.debug],
     [`info()`][onecode.base.logger.Logger.info],
     [`warning()`][onecode.base.logger.Logger.warning],
-    [`error()`][onecode.base.logger.Logger.error], and
-    [`critical()`][onecode.base.logger.Logger.critical]
-    to conveniently log your messages with the corresponding logging level.
+    [`error()`][onecode.base.logger.Logger.error],
+    [`critical()`][onecode.base.logger.Logger.critical] and
+    [`exception()`][onecode.base.logger.Logger.exception]
+    to log your messages with the corresponding level. Each line names the file and line that
+    logged it.
 
-    By default, the ColoredFormatter is used. You may add other logging handlers using
-    [`add_handler()`][onecode.base.logger.Logger.add_handler],
-    for instance to redirect logs to a file.
+    Console lines are coloured only when the console is a terminal, and never when the
+    `NO_COLOR` environment variable is set. You may add other logging handlers using
+    [`add_handler()`][onecode.base.logger.Logger.add_handler], for instance to also write
+    logs to a file.
 
     !!! example
         ```py
@@ -113,53 +151,42 @@ class Logger(metaclass=Singleton):
     """
 
     def __init__(self):
-        self.reset(False)
+        self.reset()
 
-    def reset(
-        self,
-        root_logger: bool = True
-    ) -> None:
+    def reset(self) -> None:
         """
-        Remove all added handlers attached to the OneCode logger and optionally
-        the root logger if specified (see `logging.removeHandler()` for more info).
-        OneCode logger is then reset to the default console stream handler with the
-        [ColoredFormatter][onecode.ColoredFormatter] with `INFO` level.
+        Remove the handlers attached to the OneCode logger, then attach a single console handler
+        writing to `stdout` with the [ColoredFormatter][onecode.ColoredFormatter], at the `INFO`
+        level. The root logger and other loggers are left untouched.
 
-        Args:
-            root_logger: If True, remove the handlers from the root logger too,
-                in addition to removing the handlers from OneCode logger.
+        The timestamp setting (`ConfigOption.LOGGER_TIMESTAMP`) is read here, so call `reset()`
+        again after changing it.
 
         """
-        namespaces = [Env.ONECODE_LOGGER_NAME]
-        if root_logger:
-            namespaces.append(None)
-
-        for n in namespaces:
-            logger = logging.getLogger(n)
-            while len(logger.handlers) > 0:
-                logger.removeHandler(logger.handlers[0])
+        logger = logging.getLogger(LOGGER_NAME)
+        for handler in list(logger.handlers):
+            logger.removeHandler(handler)
 
         handler = logging.StreamHandler(sys.stdout)
-        handler.setFormatter(ColoredFormatter(Project().get_config(ConfigOption.LOGGER_COLOR)))
+        handler.setFormatter(ColoredFormatter(
+            color=_use_color(sys.stdout),
+            timestamp=bool(Project().get_config(ConfigOption.LOGGER_TIMESTAMP))
+        ))
 
-        base_logger = logging.getLogger(Env.ONECODE_LOGGER_NAME)
-        base_logger.addHandler(handler)
-        base_logger.propagate = False
-        self.set_level(logging.INFO)
+        logger.addHandler(handler)
+        logger.propagate = False
+        logger.setLevel(logging.INFO)
 
     def add_handler(
         self,
-        handler: Optional[logging.Handler] = None,
-        root_logger: bool = True
+        handler: Optional[logging.Handler] = None
     ) -> None:
         """
-        Add an extra handler in addition to the default console stream one.
+        Add a handler to the OneCode logger, in addition to the console one.
         Nothing is done if handler is None.
 
         Args:
             handler: New handler to add.
-            root_logger: If True, add the handler at the root logging, otherwise
-                as a child of the `|OneCode|` logger.
 
         !!! example
             ```py
@@ -168,15 +195,13 @@ class Logger(metaclass=Singleton):
             from onecode import Logger
 
 
-            handler = logging.FileHandler("debug.log")
-            Logger().add_handler(handler)
-            Logger.error('oops!')   # will print to console in red and to file "debug.log"
+            Logger().add_handler(logging.FileHandler("debug.log"))
+            Logger.error('oops!')   # printed to the console and written to "debug.log"
             ```
 
         """
         if handler is not None:
-            namespace = Env.ONECODE_LOGGER_NAME if not root_logger else None
-            logging.getLogger(namespace).addHandler(handler)
+            logging.getLogger(LOGGER_NAME).addHandler(handler)
 
     def set_level(
         self,
@@ -191,99 +216,87 @@ class Logger(metaclass=Singleton):
                 more information.
 
         """
-        logging.getLogger(Env.ONECODE_LOGGER_NAME).setLevel(level)
-
-    def logger(
-        self,
-        stacklevel: int = 1,
-    ) -> logging.Logger:
-        """
-        Get the Python Logger object corresponding to the given stack level. Preferentially use
-        convenience methods
-        [`debug()`][onecode.base.logger.Logger.debug],
-        [`info()`][onecode.base.logger.Logger.info],
-        [`warning()`][onecode.base.logger.Logger.warning],
-        [`error()`][onecode.base.logger.Logger.error], and
-        [`critical()`][onecode.base.logger.Logger.critical].
-
-        Args:
-            stacklevel: Number of hops back in the function call stack to tie the logger to.
-                By default, it is the last function calling this logger() method.
-
-        Returns:
-            Python Logger object.
-
-        """
-        stack = inspect.stack()
-        file = os.path.basename(stack[stacklevel].filename) if len(stack) > stacklevel else None
-        return logging.getLogger(f'{Env.ONECODE_LOGGER_NAME}.{file}')
+        logging.getLogger(LOGGER_NAME).setLevel(level)
 
     @staticmethod
-    def _flush() -> None:
+    def debug(msg: Any, *args: Any) -> None:
         """
-        Force flush to stdout if `ConfigOption.FLUSH_STDOUT` is True. See
-            [Project.config][onecode.base.project.Project.config] for more information.
-
-        """
-        if Project().get_config(ConfigOption.FLUSH_STDOUT):
-            sys.stdout.flush()
-
-    @staticmethod
-    def debug(msg: Any) -> None:
-        """
-        Convenience function to log a debug message.
+        Log a debug message.
 
         Args:
             msg: Message to log.
+            *args: Arguments merged into `msg` with the `%` operator, as in Python logging.
 
         """
-        Logger().logger(_logger_stack_level).debug(msg, stacklevel=_stack_level)
-        Logger._flush()
+        logging.getLogger(LOGGER_NAME).debug(msg, *args, stacklevel=_STACKLEVEL)
 
     @staticmethod
-    def info(msg: Any) -> None:
+    def info(msg: Any, *args: Any) -> None:
         """
-        Convenience function to log an info message.
+        Log an info message.
 
         Args:
             msg: Message to log.
+            *args: Arguments merged into `msg` with the `%` operator, as in Python logging.
 
         """
-        Logger().logger(_logger_stack_level).info(msg, stacklevel=_stack_level)
-        Logger._flush()
+        logging.getLogger(LOGGER_NAME).info(msg, *args, stacklevel=_STACKLEVEL)
 
     @staticmethod
-    def warning(msg: Any) -> None:
+    def warning(msg: Any, *args: Any) -> None:
         """
-        Convenience function to log a warning message.
+        Log a warning message.
 
         Args:
             msg: Message to log.
+            *args: Arguments merged into `msg` with the `%` operator, as in Python logging.
 
         """
-        Logger().logger(_logger_stack_level).warning(msg, stacklevel=_stack_level)
-        Logger._flush()
+        logging.getLogger(LOGGER_NAME).warning(msg, *args, stacklevel=_STACKLEVEL)
 
     @staticmethod
-    def error(msg: Any) -> None:
+    def error(msg: Any, *args: Any) -> None:
         """
-        Convenience function to log an error message.
+        Log an error message.
 
         Args:
             msg: Message to log.
+            *args: Arguments merged into `msg` with the `%` operator, as in Python logging.
 
         """
-        Logger().logger(_logger_stack_level).error(msg, stacklevel=_stack_level)
-        Logger._flush()
+        logging.getLogger(LOGGER_NAME).error(msg, *args, stacklevel=_STACKLEVEL)
 
     @staticmethod
-    def critical(msg: Any) -> None:
+    def critical(msg: Any, *args: Any) -> None:
         """
-        Convenience function to log a critical message.
+        Log a critical message.
 
         Args:
             msg: Message to log.
+            *args: Arguments merged into `msg` with the `%` operator, as in Python logging.
 
         """
-        Logger().logger(_logger_stack_level).critical(msg, stacklevel=_stack_level)
-        Logger._flush()
+        logging.getLogger(LOGGER_NAME).critical(msg, *args, stacklevel=_STACKLEVEL)
+
+    @staticmethod
+    def exception(msg: Any, *args: Any) -> None:
+        """
+        Log an error message followed by the traceback of the exception being handled. Call it
+        from an `except` block.
+
+        Args:
+            msg: Message to log.
+            *args: Arguments merged into `msg` with the `%` operator, as in Python logging.
+
+        !!! example
+            ```py
+            from onecode import Logger
+
+            try:
+                1 / 0
+            except ZeroDivisionError:
+                Logger.exception("Could not divide")
+            ```
+
+        """
+        logging.getLogger(LOGGER_NAME).exception(msg, *args, stacklevel=_STACKLEVEL)

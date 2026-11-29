@@ -3,79 +3,84 @@ import shutil
 
 from onecode import Env
 from onecode.cli.create import create
-from tests.utils.flow_cli import _clean_flow, _generate_flow_name, run_project
+from tests.utils.app import _clean_folder, _generate_app_name, run_project
+
+
+def _set_run(app_dir: str, body: str) -> None:
+    with open(os.path.join(app_dir, 'main.py'), 'w') as f:
+        f.write(f"""import onecode
+
+
+def run():
+{body}
+
+
+if __name__ == "__main__":
+    onecode.main(run)
+""")
 
 
 def test_default_data_path():
-    flow_name, flow_folder, flow_id = _generate_flow_name()
+    app_name, app_folder = _generate_app_name()
 
-    tmp = _clean_flow(flow_folder)
-    create(tmp, flow_name, cli=False)
+    tmp = _clean_folder(app_folder)
+    app_dir = create(tmp, app_name, cli=False)
+    app_data = os.path.join(app_dir, 'data')
 
-    flow_dir = os.path.join(tmp, flow_folder)
-    flow_data = os.path.join(flow_dir, 'data')
-
-    with open(os.path.join(flow_dir, 'flows', f'{flow_id}.py'), 'a') as f:
-        f.write("""
+    _set_run(app_dir, """
     with open("stdout.txt", 'w') as f:
         f.write(onecode.Project().data_root)
-    """)
+""")
 
-    run_project(flow_dir)
+    run_project(app_dir)
 
-    with open(os.path.join(flow_dir, 'stdout.txt')) as f:
-        assert f.read() == flow_data
+    with open(os.path.join(app_dir, 'stdout.txt')) as f:
+        assert f.read() == app_data
 
-    shutil.rmtree(flow_dir)
+    shutil.rmtree(app_dir)
 
 
 def test_env_data_path():
-    flow_name, flow_folder, flow_id = _generate_flow_name()
+    app_name, app_folder = _generate_app_name()
 
-    tmp = _clean_flow(flow_folder)
-    create(tmp, flow_name, cli=False)
+    tmp = _clean_folder(app_folder)
+    app_dir = create(tmp, app_name, cli=False)
+    app_data = os.path.join(app_dir, 'data')
 
-    flow_dir = os.path.join(tmp, flow_folder)
-    flow_data = os.path.join(flow_dir, 'data')
-
-    with open(os.path.join(flow_dir, 'flows', f'{flow_id}.py'), 'a') as f:
-        f.write("""
+    _set_run(app_dir, """
     with open("stdout.txt", 'w') as f:
         f.write(onecode.Project().data_root)
-    """)
+""")
 
-    os.environ[Env.ONECODE_PROJECT_DATA] = flow_data
-    run_project(flow_dir)
+    os.environ[Env.ONECODE_PROJECT_DATA] = app_data
+    run_project(app_dir)
 
-    with open(os.path.join(flow_dir, 'stdout.txt')) as f:
-        assert f.read() == flow_data
+    with open(os.path.join(app_dir, 'stdout.txt')) as f:
+        assert f.read() == app_data
 
-    shutil.rmtree(os.path.join(tmp, flow_folder))
+    shutil.rmtree(app_dir)
 
 
 def test_output_multiprocess():
-    flow_name, flow_folder, flow_id = _generate_flow_name()
+    app_name, app_folder = _generate_app_name()
 
-    tmp = _clean_flow(flow_folder)
-    create(tmp, flow_name, cli=False)
+    tmp = _clean_folder(app_folder)
+    app_dir = create(tmp, app_name, cli=False)
+    app_data = os.path.join(app_dir, 'data')
 
-    flow_dir = os.path.join(tmp, flow_folder)
-    flow_data = os.path.join(flow_dir, 'data')
-
-    with open(os.path.join(flow_dir, 'flows', 'utils.py'), 'w') as f:
+    with open(os.path.join(app_dir, 'utils.py'), 'w') as f:
         f.write("""
 import onecode
 
 
-def write_output(data, flow_name):
-    onecode.Project().current_flow = flow_name
+def write_output(data):
     onecode.Project().write_output({data: '0'})
     """)
 
-    with open(os.path.join(flow_dir, 'flows', f'{flow_id}.py'), 'w') as f:
+    with open(os.path.join(app_dir, 'main.py'), 'w') as f:
         f.write("""
 import multiprocessing
-from flows.utils import write_output
+from utils import write_output
 import onecode
 
 
@@ -94,11 +99,10 @@ def _process_class():
 def run():
     names = ['b', 'a', 'c'] * 10
     procs = []
-    parent_flow = onecode.Project().current_flow
     Process = _process_class()
 
     for name in names:
-        proc = Process(target=write_output, args=(name, parent_flow))
+        proc = Process(target=write_output, args=(name,))
         procs.append(proc)
         proc.start()
 
@@ -106,12 +110,16 @@ def run():
         proc.join()
         if proc.exitcode:
             raise RuntimeError(f"worker exited with {proc.exitcode}")
+
+
+if __name__ == "__main__":
+    onecode.main(run)
     """)
 
-    os.environ[Env.ONECODE_PROJECT_DATA] = flow_data
-    run_project(flow_dir)
+    os.environ[Env.ONECODE_PROJECT_DATA] = app_data
+    run_project(app_dir)
 
-    with open(os.path.join(flow_data, 'outputs', flow_id, 'MANIFEST.txt')) as f:
+    with open(os.path.join(app_data, 'outputs', 'MANIFEST.txt')) as f:
         data = f.read()
 
     assert data.count('a') == 10
@@ -119,32 +127,29 @@ def run():
     assert data.count('c') == 10
     assert data.count('0') == 30
 
-    shutil.rmtree(os.path.join(tmp, flow_folder))
+    shutil.rmtree(app_dir)
 
 
 def test_manifest_cleaning():
-    flow_name, flow_folder, flow_id = _generate_flow_name()
+    app_name, app_folder = _generate_app_name()
 
-    tmp = _clean_flow(flow_folder)
-    create(tmp, flow_name, cli=False)
+    tmp = _clean_folder(app_folder)
+    app_dir = create(tmp, app_name, cli=False)
+    app_data = os.path.join(app_dir, 'data')
 
-    flow_dir = os.path.join(tmp, flow_folder)
-    flow_data = os.path.join(flow_dir, 'data')
-
-    with open(os.path.join(flow_dir, 'flows', 'utils.py'), 'w') as f:
+    with open(os.path.join(app_dir, 'utils.py'), 'w') as f:
         f.write("""
 import onecode
 
 
-def write_output(data, flow_name):
-    onecode.Project().current_flow = flow_name
+def write_output(data):
     onecode.Project().write_output({data: '0'})
     """)
 
-    with open(os.path.join(flow_dir, 'flows', f'{flow_id}.py'), 'w') as f:
+    with open(os.path.join(app_dir, 'main.py'), 'w') as f:
         f.write("""
 import multiprocessing
-from flows.utils import write_output
+from utils import write_output
 import onecode
 
 
@@ -163,11 +168,10 @@ def _process_class():
 def run():
     names = ['b', 'a', 'c'] * 10
     procs = []
-    parent_flow = onecode.Project().current_flow
     Process = _process_class()
 
     for name in names:
-        proc = Process(target=write_output, args=(name, parent_flow))
+        proc = Process(target=write_output, args=(name,))
         procs.append(proc)
         proc.start()
 
@@ -175,14 +179,18 @@ def run():
         proc.join()
         if proc.exitcode:
             raise RuntimeError(f"worker exited with {proc.exitcode}")
+
+
+if __name__ == "__main__":
+    onecode.main(run)
     """)
 
-    os.environ[Env.ONECODE_PROJECT_DATA] = flow_data
-    run_project(flow_dir)
-    run_project(flow_dir)
-    run_project(flow_dir)
+    os.environ[Env.ONECODE_PROJECT_DATA] = app_data
+    run_project(app_dir)
+    run_project(app_dir)
+    run_project(app_dir)
 
-    with open(os.path.join(flow_data, 'outputs', flow_id, 'MANIFEST.txt')) as f:
+    with open(os.path.join(app_data, 'outputs', 'MANIFEST.txt')) as f:
         data = f.read()
 
     assert data.count('a') == 10
@@ -190,4 +198,4 @@ def run():
     assert data.count('c') == 10
     assert data.count('0') == 30
 
-    shutil.rmtree(os.path.join(tmp, flow_folder))
+    shutil.rmtree(app_dir)

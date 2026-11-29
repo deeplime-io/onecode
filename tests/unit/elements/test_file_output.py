@@ -3,7 +3,7 @@ import os
 import shutil
 
 from onecode import Env, FileOutput, Mode, Project
-from tests.utils.flow_cli import _clean_flow, _generate_flow_name
+from tests.utils.app import _clean_folder, _generate_app_name
 
 
 def test_console_file_output():
@@ -23,15 +23,14 @@ def test_console_file_output():
 
 
 def test_execute_file_output():
-    _, folder, flow_id = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
     data_path = os.path.join(folder_path, 'data')
     os.makedirs(data_path)
     os.environ[Env.ONECODE_PROJECT_DATA] = data_path
     Project().reset()
     Project().mode = Mode.EXECUTE
-    Project().current_flow = flow_id
 
     widget = FileOutput(
         key="FileOutput",
@@ -45,7 +44,7 @@ def test_execute_file_output():
     assert widget._label == "FileOutput"
     assert widget.mimetype == "image/jpeg"
 
-    with open(os.path.join(data_path, 'outputs', flow_id, 'MANIFEST.txt'), 'r') as f:
+    with open(os.path.join(data_path, 'outputs', 'MANIFEST.txt'), 'r') as f:
         assert json.loads(f.read()) == {
             "key": "fileoutput",
             "label": "FileOutput",
@@ -62,15 +61,14 @@ def test_execute_file_output():
 
 
 def test_execute_file_output_make_path():
-    _, folder, flow_id = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
     data_path = os.path.join(folder_path, 'data')
     os.makedirs(data_path)
     os.environ[Env.ONECODE_PROJECT_DATA] = data_path
     Project().reset()
     Project().mode = Mode.LOAD_THEN_EXECUTE
-    Project().current_flow = flow_id
 
     widget = FileOutput(
         key="FileOutput",
@@ -88,15 +86,14 @@ def test_execute_file_output_make_path():
 
 
 def test_load_then_execute_file_output():
-    _, folder, flow_id = _generate_flow_name()
-    tmp = _clean_flow(folder)
+    _, folder = _generate_app_name()
+    tmp = _clean_folder(folder)
     folder_path = os.path.join(tmp, folder)
     data_path = os.path.join(folder_path, 'data')
     os.makedirs(data_path)
     os.environ[Env.ONECODE_PROJECT_DATA] = data_path
     Project().reset()
     Project().mode = Mode.LOAD_THEN_EXECUTE
-    Project().current_flow = flow_id
 
     widget = FileOutput(
         key="FileOutput",
@@ -110,7 +107,7 @@ def test_load_then_execute_file_output():
     assert widget._label == "FileOutput"
     assert widget.mimetype == "text/plain"
 
-    with open(os.path.join(data_path, 'outputs', flow_id, 'MANIFEST.txt'), 'r') as f:
+    with open(os.path.join(data_path, 'outputs', 'MANIFEST.txt'), 'r') as f:
         assert json.loads(f.read()) == {
             "key": "fileoutput",
             "label": "FileOutput",

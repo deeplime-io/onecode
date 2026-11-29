@@ -5,11 +5,10 @@
 ::: onecode.cli.create.main
 !!! example
     ```bash
-    ? Enter the path where to create OneCode project: ~/
-    ? Enter your OneCode project name: HelloWorld
+    onecode-create "Hello World"
 
     ⠋ Creating new OneCode project
-    ✅ Created HelloWorld OneCode project
+    ✅ Created Hello World OneCode project in ./Hello_World
 
     ```
 
@@ -18,40 +17,35 @@
 ::: onecode.cli.extract.main
 !!! example
     ```bash
-    # extract project parameters from the root folder
+    # write the parameters and their default values, to edit and pass to `python main.py`
     onecode-extract params.json
 
+    # write the parameters with all their attributes (kind, label, etc.)
+    onecode-extract --all params_all.json
+
     ```
 
 
-## Archive project output data
-::: onecode.cli.zip.main
+## Build the app UI description
+::: onecode.cli.build.main
 !!! example
     ```bash
-    # archive project output data
-    onecode-zip
+    # write app_ui.json, the file OneCode Cloud builds the run form from
+    onecode-build
 
     ```
 
-## Check project modules
-::: onecode.cli.check.main
-!!! example
-    ```bash
-    # modules required by project are in the Python environnement and/or requirements.txt
-    onecode-check
-
-    [INFO]  - |OneCode|.check.py:52 - ✅ argparse
-    [INFO]  - |OneCode|.check.py:52 - ✅ importlib
-    [INFO]  - |OneCode|.check.py:52 - ✅ json
-    [INFO]  - |OneCode|.check.py:52 - ✅ onecode (2.0.0)
-    [INFO]  - |OneCode|.check.py:52 - ✅ os
-    ```
 
 ## Get project requirements
 ::: onecode.cli.require.main
 !!! example
     ```bash
-    # generate requirements.txt file
-    onecode-require requirements.txt
+    # guess the packages the app imports and write them to requirements.txt
+    onecode-require
+
+    # in a uv project (pyproject.toml with a [project] table), print the command instead
+    onecode-require
+    This app is a uv project: declare its packages with
+      uv add matplotlib onecode pandas
 
     ```

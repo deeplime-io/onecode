@@ -30,7 +30,7 @@ class FileOutput(OutputElement):
                 choose a key that is meaningful for your context (see
                 [examples projects](https://github.com/deeplime-io/onecode/tree/1.x/examples)).
             value: Path to the output file. Unless absolute, a path is relative to the `outputs`
-                folder of the flow currently running.
+                folder inside the data folder (`data/outputs/`).
             label: Typically to be used for display purpose only. If not defined, it
                 will default to the `key`.
             tags: Optional meta-data information about the expected file. This information is only
@@ -48,7 +48,6 @@ class FileOutput(OutputElement):
             from onecode import file_output, Mode, Project
 
             Project().mode = Mode.EXECUTE
-            Project().current_flow = 'test'
 
             file = file_output(
                 key="FileOutput",

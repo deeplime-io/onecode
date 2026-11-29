@@ -10,45 +10,36 @@ class Env(StrEnum):
 
     - `ONECODE_PROJECT_DATA`: use this variable to overwrite default data location
     :octicons-arrow-both-24: `"ONECODE_PROJECT_DATA"`
-    - `ONECODE_CONFIG_FILE`: name of the file containing OneCode project configurations
-    :octicons-arrow-both-24: `".onecode.json"`
-    - `ONECODE_LOGGER_NAME`: base logger name to avoid logging conflict with other loggers
-    :octicons-arrow-both-24: `|OneCode|`
-    - `ONECODE_API_TOKEN`: env variable that will hold the OneCode API token
-    :octicons-arrow-both-24: `ONECODE_API`
+
+    Configuration options can also be set from the environment: `ONECODE_CONFIG_<OPTION>` sets
+    a string option and `ONECODE_FLAG_<OPTION>` a boolean one
+    (e.g. `ONECODE_FLAG_LOGGER_TIMESTAMP=0`).
+    See [ConfigOption][onecode.ConfigOption].
 
     """
     ONECODE_PROJECT_DATA    = "ONECODE_PROJECT_DATA"    # noqa: E221
-    ONECODE_CONFIG_FILE     = ".onecode.json"           # noqa: E221
-    ONECODE_LOGGER_NAME     = "|OneCode|"               # noqa: E221
-    ONECODE_API_TOKEN       = "ONECODE_API"             # noqa: E221
 
 
 class ConfigOption(StrEnum):
     """
     Available options to control the configuration of the project.
 
-    - `FLUSH_STDOUT`: to force flushing the logger :octicons-arrow-both-24: `"FLUSH_STDOUT": False`
-    - `LOGGER_COLOR`: to color the logs by default when resetting the logger
-        :octicons-arrow-both-24: `"LOGGER_COLOR": True`
     - `LOGGER_TIMESTAMP`: to timestamp the logs :octicons-arrow-both-24: `"LOGGER_TIMESTAMP": True`
-    - `CHECK_MODULES`: to check modules in requirements.txt are present in the current environment
-        when starting the OneCode application :octicons-arrow-both-24: `"CHECK_MODULES": True`
-    - `CLOUD_ENV`: used by OneCode Cloud to identify cloud env
-        typically to handle code using display :octicons-arrow-both-24: `"CLOUD_ENV": False`
-    - `API_URL`: use to make HTTP calls to OneCode Cloud API
-        :octicons-arrow-both-24: `"API_URL": https://api.onecode.rocks`
-    - `API_TIMEOUT`: use to set a global timeout for the HTTP OneCode Cloud HTTP API
-        :octicons-arrow-both-24: `"API_TIMEOUT": 5`
+    - `CLOUD_ENV`: set to True by OneCode Cloud when it runs the app, so that app code can tell it
+        runs on the Cloud (e.g. to skip opening a display) :octicons-arrow-both-24:
+        `"CLOUD_ENV": False`
+
+    !!! example
+        ```py
+        from onecode import ConfigOption, Project
+
+        if Project().get_config(ConfigOption.CLOUD_ENV):
+            ...  # running on OneCode Cloud
+        ```
 
     """
-    FLUSH_STDOUT        = "FLUSH_STDOUT"            # noqa: E221
-    LOGGER_COLOR        = "LOGGER_COLOR"            # noqa: E221
     LOGGER_TIMESTAMP    = "LOGGER_TIMESTAMP"        # noqa: E221
-    CHECK_MODULES       = "CHECK_MODULES"           # noqa: E221
     CLOUD_ENV           = "CLOUD_ENV"               # noqa: E221
-    API_URL             = "API_URL"                 # noqa: E221
-    API_TIMEOUT         = "API_TIMEOUT"             # noqa: E221
 
 
 class Mode(StrEnum):
@@ -71,28 +62,25 @@ class Mode(StrEnum):
         graphical user interface :octicons-arrow-both-24: `"_build_gui"`
 
     These modes correspond to the function names of the Input/Output Element objects (e.g.
-    `InputElement._execute()`). Therefore you can easily extend Input/Output Element with new modes
-    by simply implement new methods in a derived class and set the mode to it.
+    `InputElement._execute()`). Therefore you can extend an element with a new mode by
+    implementing a new method in a derived class and setting the mode to its name.
 
     !!! example
         ```py
-        from onecode import InputElement, process_call_graph, Project
+        from onecode import Project, TextInput
 
 
-        class MyElement(InputElement):
-            # ... inherit InputElement methods as needed
-
+        class MyTextInput(TextInput):
             def _my_new_mode(self):
-                # implement the gist of your new mode here
-                # ...
+                return self.key, len(self.value)
 
 
-        def do_my_new_mode(onecode_project_path: str):
-            Project().mode = '_my_new_mode'
-            result = process_call_graph(onecode_project_path)
+        Project().mode = '_my_new_mode'
+        print(MyTextInput('name', 'World')())
+        ```
 
-            # do something with result
-            # ...
+        ```py title="Output"
+        ('name', 5)
         ```
 
     """

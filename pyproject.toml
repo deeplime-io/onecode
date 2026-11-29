@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "onecode"
-version = "2.0.0rc3"
+version = "2.0.0"
 description = "Python skeleton and library for OneCode projects"
 readme = "README.md"
 authors = ["DeepLime <contact@deeplime.io>"]
@@ -37,17 +37,8 @@ pandas = ">=2.3,<4"
 pyarrow = ">=22,<26"
 pydash = ">=7,<9"
 python-slugify = ">=8,<10"
-requirements-parser = ">=0.10.2,<1"
-
-# api
-httpx = ">=0.27.2,<1"
-rich = ">=14.0.0"
-textual = ">=3.0.0"
-python-dateutil = ">=2.8.2"
-pyperclip = ">=1.9.0"
 
 # cli
-inquirerpy = ">=0.3.3,<1"
 yaspin = ">=3,<4"
 
 # docs
@@ -82,14 +73,10 @@ docs = [
 ]
 
 [tool.poetry.scripts]
-onecode-start = 'onecode.cli.start:main'
 onecode-build = 'onecode.cli.build:main'
 onecode-create = 'onecode.cli.create:main'
-onecode-add = 'onecode.cli.add:main'
 onecode-extract = 'onecode.cli.extract:main'
-onecode-zip = 'onecode.cli.zip:main'
 onecode-require = 'onecode.cli.require:main'
-onecode-check = 'onecode.cli.check:main'
 
 [build-system]
 requires = ["poetry-core>=1.0.0"]

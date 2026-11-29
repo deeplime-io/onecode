@@ -42,4 +42,6 @@ def join_ns(*args):
 
 
 def to_mod_name(name, package=None):
-    return os.path.splitext(name)[0].replace("/", ".")
+    # Separators become dots on every platform: on Windows, relpath() gives `pkg\mod`, which
+    # relative imports (resolved from the dotted name) could not leave.
+    return os.path.splitext(name)[0].replace(os.sep, "/").replace("/", ".")
