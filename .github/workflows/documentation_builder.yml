@@ -9,12 +9,16 @@ on:
         - mkdocs.yml
         - onecode/**
   release:
-    types: [created]
+    types: [published]
+
+permissions: {}
 
 jobs:
   deploy:
     name: Deploy Documentation on GH Pages
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,13 +39,37 @@ jobs:
           git config --global user.email dev@deeplime.io
 
       - name: Deploy Documentation
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
-          if [[ ${{github.event_name}} == "release" ]]
-          then
-            echo "Deploy doc for release: ${{ github.event.release.tag_name }}"
-            uv run --no-sync mike deploy --push --alias-type=redirect --update-aliases ${{ github.event.release.tag_name }} latest || uv run --no-sync mike deploy --push ${{ github.event.release.tag_name }}
-            uv run --no-sync mike set-default --push latest
-          else
-            echo "Deploy doc for main"
-            uv run --no-sync mike deploy --push dev
-          fi
+          deploy() {
+            if [ "$EVENT" != "release" ]; then
+              echo "Deploy doc for the development branch"
+              uv run --no-sync mike deploy --push dev
+            elif [ "$PRERELEASE" = "true" ]; then
+              # A release candidate gets its own version, but `latest` stays on the last release.
+              echo "Deploy doc for pre-release: $TAG"
+              uv run --no-sync mike deploy --push "$TAG"
+            else
+              echo "Deploy doc for release: $TAG"
+              uv run --no-sync mike deploy --push --alias-type=redirect --update-aliases "$TAG" latest \
+                || uv run --no-sync mike deploy --push "$TAG" \
+                || return 1
+              uv run --no-sync mike set-default --push latest
+            fi
+          }
+
+          # Several releases published together each push to gh-pages: when another run
+          # pushed first, start again from the updated branch.
+          for attempt in 1 2 3 4; do
+            git fetch origin +refs/heads/gh-pages:refs/remotes/origin/gh-pages
+            git branch --force gh-pages origin/gh-pages
+            if deploy; then
+              exit 0
+            fi
+            echo "::warning::gh-pages deploy attempt $attempt failed, retrying"
+            sleep $((10 + RANDOM % 20))
+          done
+          exit 1
