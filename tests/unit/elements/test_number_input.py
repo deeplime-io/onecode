@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 
 from onecode import Mode, NumberInput, Project
@@ -36,6 +38,31 @@ def test_execute_single_number_input():
     assert widget._label == "NumberInput"
 
 
+def test_execute_single_integer_number_input():
+    Project().mode = Mode.EXECUTE
+
+    widget = NumberInput(
+        key="NumberInput",
+        value=20,
+        min=5,
+        max=25
+    )
+
+    assert widget() == 20
+
+
+def test_execute_multiple_integer_number_input():
+    Project().mode = Mode.EXECUTE
+
+    widget = NumberInput(
+        key="NumberInput",
+        value=[20, 21],
+        count=2
+    )
+
+    assert widget() == [20, 21]
+
+
 def test_execute_multiple_number_input():
     Project().mode = Mode.EXECUTE
 
@@ -72,7 +99,10 @@ def test_execute_invalid_single_number_input():
     with pytest.raises(TypeError) as excinfo:
         widget()
 
-    assert "Invalid value 5.1, expected: list(<class 'float'>)" == str(excinfo.value)
+    if sys.version_info < (3, 14):
+        assert "Invalid value 5.1, expected: list(typing.Union[float, int])" == str(excinfo.value)
+    else:
+        assert "Invalid value 5.1, expected: list(float | int)" == str(excinfo.value)
 
 
 def test_execute_invalid_multiple_number_input():
@@ -87,8 +117,12 @@ def test_execute_invalid_multiple_number_input():
     with pytest.raises(TypeError) as excinfo:
         widget()
 
-    assert "Invalid value type for [5.1, 2.3, 4.6], expected: <class 'float'>" == \
-        str(excinfo.value)
+    if sys.version_info < (3, 14):
+        assert "Invalid value type for [5.1, 2.3, 4.6], expected: typing.Union[float, int]" == \
+            str(excinfo.value)
+    else:
+        assert "Invalid value type for [5.1, 2.3, 4.6], expected: float | int" == \
+            str(excinfo.value)
 
 
 def test_execute_invalid_min_max_single_number_input():
