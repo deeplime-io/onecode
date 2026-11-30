@@ -1637,6 +1637,11 @@
 <td>Packaging without Poetry</td>
 <td><code>pyproject.toml</code> is a standard <code>[project]</code> table built with <code>uv_build</code>, and <code>uv.lock</code> pins the development environment: <code>uv sync</code> sets it up. The tests, ruff and the documentation tools are dependency groups (<code>dev</code>, <code>docs</code>) instead of extras, so they are no longer part of the published package.</td>
 </tr>
+<tr>
+<td>[No Ref]</td>
+<td>Documentation of release candidates</td>
+<td>A pre-release's documentation is published under its own version, and <code>latest</code>, the default version of the documentation site, stays on the last release. Several releases published together no longer fail the documentation deploy.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="new-features">New Features<a class="headerlink" href="#new-features" title="Permanent link">&para;</a></h2>
