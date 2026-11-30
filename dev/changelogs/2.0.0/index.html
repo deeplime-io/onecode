@@ -1632,6 +1632,11 @@
 <td>Fewer dependencies</td>
 <td><code>inquirerpy</code> and <code>requirements-parser</code> are removed.</td>
 </tr>
+<tr>
+<td>[No Ref]</td>
+<td>Packaging without Poetry</td>
+<td><code>pyproject.toml</code> is a standard <code>[project]</code> table built with <code>uv_build</code>, and <code>uv.lock</code> pins the development environment: <code>uv sync</code> sets it up. The tests, ruff and the documentation tools are dependency groups (<code>dev</code>, <code>docs</code>) instead of extras, so they are no longer part of the published package.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="new-features">New Features<a class="headerlink" href="#new-features" title="Permanent link">&para;</a></h2>
@@ -1664,6 +1669,11 @@
 <td><code>onecode-require</code> and uv projects</td>
 <td>In an app with a <code>pyproject.toml</code> <code>[project]</code> table, <code>onecode-require</code> prints the <code>uv add</code> command for the guessed packages instead of writing <code>requirements.txt</code>. <code>output_file</code> defaults to <code>requirements.txt</code>.</td>
 </tr>
+<tr>
+<td>[No Ref]</td>
+<td>Releases with provenance</td>
+<td>Releases are published to PyPI from GitHub Actions through trusted publishing, with PEP 740 attestations that tie each file to the workflow run and commit that built it. See <a href="https://github.com/deeplime-io/onecode/security/policy">SECURITY.md</a>.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="breaking-changes"><img alt="⚠" class="twemoji" src="https://cdn.jsdelivr.net/gh/jdecked/twemoji@16.0.1/assets/svg/26a0.svg" title=":warning:" /> Breaking changes<a class="headerlink" href="#breaking-changes" title="Permanent link">&para;</a></h2>
@@ -1679,6 +1689,7 @@
 <li><strong>Logger</strong>: the OneCode logger is named <code>onecode</code> (<code>onecode.LOGGER_NAME</code>) instead of <code>|OneCode|</code>. <code>Logger().logger()</code> is removed: use <code>logging.getLogger(onecode.LOGGER_NAME)</code>. <code>add_handler()</code> and <code>reset()</code> no longer take <code>root_logger</code>. <code>ColoredFormatter(color, timestamp)</code> defaults to no colour. (<a href="https://github.com/deeplime-io/onecode/issues/83">83</a>, <a href="https://github.com/deeplime-io/onecode/issues/85">85</a>, <a href="https://github.com/deeplime-io/onecode/issues/81">81</a>, <a href="https://github.com/deeplime-io/onecode/issues/82">82</a>, <a href="https://github.com/deeplime-io/onecode/issues/84">84</a>)</li>
 <li><strong>Settings removed</strong>: <code>--flush</code>, <code>ConfigOption.FLUSH_STDOUT</code>, <code>ConfigOption.LOGGER_COLOR</code> (use <code>NO_COLOR</code>), <code>ConfigOption.CHECK_MODULES</code>, <code>Env.ONECODE_CONFIG_FILE</code> and <code>Env.ONECODE_LOGGER_NAME</code>. <code>ONECODE_FLAG_LOGGER_TIMESTAMP</code> and <code>ONECODE_FLAG_CLOUD_ENV</code> stay. (<a href="https://github.com/deeplime-io/onecode/issues/72">72</a>, <a href="https://github.com/deeplime-io/onecode/issues/84">84</a>, <a href="https://github.com/deeplime-io/onecode/issues/75">75</a>, <a href="https://github.com/deeplime-io/onecode/issues/71">71</a>, <a href="https://github.com/deeplime-io/onecode/issues/85">85</a>)</li>
 <li><strong>Functions removed</strong>: <code>check_modules()</code>, <code>import_input()</code>, <code>import_output()</code>, <code>get_flows()</code> and the <code>&lt;element&gt;_type</code> variables such as <code>onecode.slider_type</code>. <code>process_call_graph()</code> returns the list of element calls of the app instead of one entry per flow, and <code>process()</code> lives in <code>onecode.cli.utils</code>. (<a href="https://github.com/deeplime-io/onecode/issues/75">75</a>, <a href="https://github.com/deeplime-io/onecode/issues/80">80</a>, <a href="https://github.com/deeplime-io/onecode/issues/71">71</a>)</li>
+<li><strong>The <code>developer</code> and <code>docs</code> extras are removed</strong>: <code>pip install onecode[developer]</code> and <code>onecode[docs]</code> no longer install the test and documentation tools. They are the <code>dev</code> and <code>docs</code> dependency groups of the repository (<code>uv sync</code>, <code>uv sync --group docs</code>).</li>
 <li><strong>The OneCode API client is not part of 2.0</strong> (<code>onecode.api</code> from the 2.0.0 release candidates), with its <code>API_URL</code>, <code>API_TIMEOUT</code> and <code>ONECODE_API</code> settings and its <code>httpx</code>, <code>rich</code>, <code>textual</code>, <code>python-dateutil</code> and <code>pyperclip</code> dependencies. (<a href="https://github.com/deeplime-io/onecode/issues/77">77</a>)</li>
 </ul>
 
