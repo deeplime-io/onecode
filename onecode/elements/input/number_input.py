@@ -10,7 +10,7 @@ class NumberInput(InputElement):
     def __init__(
         self,
         key: str,
-        value: Optional[Union[float, List[float]]],
+        value: Optional[Union[float | int, List[float | int]]],
         label: Optional[str] = None,
         count: Optional[Union[int, str]] = None,
         optional: Union[bool, str] = False,
@@ -79,14 +79,14 @@ class NumberInput(InputElement):
     @property
     def _value_type(self) -> type:
         """
-        Get the NumberInput value type: floating point number `float`.
+        Get the NumberInput value type: floating point or integer number `float|int`.
 
         """
-        return float
+        return Union[float, int]
 
     def _validate(
         self,
-        value: float
+        value: Union[float, int]
     ) -> None:
         """
         Raises:
