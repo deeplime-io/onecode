@@ -315,7 +315,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../../changelogs/1.3.1/" class="md-tabs__link">
+        <a href="../../../changelogs/2.0.0/" class="md-tabs__link">
           
   
   
@@ -786,6 +786,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running an app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../logger/" class="md-nav__link">
         
   
@@ -906,17 +934,6 @@
     <span class="md-ellipsis">
       
         config
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#onecode.base.project.Project.current_flow" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        current_flow
       
     </span>
   </a>
@@ -1179,6 +1196,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../changelogs/2.0.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2.0.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1561,17 +1606,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#onecode.base.project.Project.current_flow" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        current_flow
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#onecode.base.project.Project.data" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1755,8 +1789,7 @@
 
 
         <p>Single Project object to centralize OneCode project data, such as the data path,
-parameter values, registered elements, flow currently running, current running
-mode, etc.</p>
+parameter values, registered elements, current running mode, etc.</p>
 <p>See <a class="autorefs autorefs-internal" title="reset(keep_registered_elements=False)" href="#onecode.base.project.Project.reset"><code>reset()</code></a> for Project default's initialization.</p>
 
 
@@ -1798,22 +1831,6 @@ mode, etc.</p>
             <td>
               <div class="doc-md-description">
                 <p>Control how elements are processed.</p>
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td><code><a class="autorefs autorefs-internal" title="current_flow
-
-  
-      property
-      writable
-   (onecode.base.project.Project.current_flow)" href="#onecode.base.project.Project.current_flow">current_flow</a></code></td>
-            <td>
-                  <code><span title="typing.Optional">Optional</span>[<span title="str">str</span>]</code>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                <p>ID of the flow currently running.</p>
               </div>
             </td>
           </tr>
@@ -1902,31 +1919,6 @@ mode, etc.</p>
 
         <p>Get the Project current configuration options.</p>
 <p>Config is simply a key-value dictionnary.</p>
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-attribute">
-
-
-
-<h2 id="onecode.base.project.Project.current_flow" class="doc doc-heading">
-            <code class=" language-python"><span class="n">current_flow</span></code>
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-property"><code>property</code></small>
-      <small class="doc doc-label doc-label-writable"><code>writable</code></small>
-  </span>
-
-<a href="#onecode.base.project.Project.current_flow" class="headerlink" title="Permanent link">&para;</a></h2>
-
-
-    <div class="doc doc-contents ">
-
-        <p>Get the currently running flow. If no flow is running, None is returned. It is automatically
-set when OneCode project is run through the main entry point (i-e
-<code>python main.py</code> or <code>onecode-start</code>)</p>
 
     </div>
 
@@ -2351,9 +2343,8 @@ root path.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Get the path to the current flow manifest file, typically
-<code>&lt;data_root&gt;/outputs/&lt;flow&gt;/MANIFEST.txt</code>. If the path does not exist, it is automatically
-created.</p>
+        <p>Get the path to the run's output manifest file, <code>&lt;data_root&gt;/outputs/MANIFEST.txt</code>.
+The <code>outputs</code> folder is created if it does not exist.</p>
 <p>The manifest file is a collection of output data attributes: there would typically be one
 entry per output file, each entry containing attributes information. Each line is a JSON
 entry but the entire file is not a JSON.</p>
@@ -2383,7 +2374,7 @@ entry but the entire file is not a JSON.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Path to the output MANIFEST.txt file for the currently running flow.</p>
+                <p>Path to the output MANIFEST.txt file.</p>
               </div>
             </td>
           </tr>
@@ -2480,7 +2471,7 @@ relative to the data output path (typically <code>&lt;data_root&gt;/outputs/</co
     <div class="doc doc-contents ">
 
         <p>Register the given element as part of the elements to be processed. The element must be of
-the form '<module>.<class_name>', e.g. <code>onecode_ext.MyInput</code></p>
+the form '<module>.<class_name>', e.g. <code>onecode.TextInput</code></p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -2559,7 +2550,7 @@ Environment variables, otherwise to the <code>data</code> folder located in the 
 where the project is run if existing (typically the OneCode project data folder), otherwise
 to the current working directory.
 - mode is <code>Mode.CONSOLE</code>.
-- currently running flow and data are None.
+- data is None.
 - registered elements default to the OneCode ones unless <code>keep_registered_elements</code> is True.</p>
 
 
@@ -2697,7 +2688,8 @@ to the current working directory.
 
     <div class="doc doc-contents ">
 
-        <p>Write data to the output manifest file corresponding to the currently running flow.
+        <p>Write data to the run's output manifest file
+(see <a class="autorefs autorefs-internal" title="get_output_manifest()" href="#onecode.base.project.Project.get_output_manifest"><code>get_output_manifest()</code></a>).
 This function is thread and process-safe, i-e if there is concurrent writing to the
 manifest file (e.g. parallelization through multiprocessing), writing will be queued so
 that there is no overwrite or other side-effect. The file will therefore be valid and

@@ -315,7 +315,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../../changelogs/1.3.1/" class="md-tabs__link">
+        <a href="../../../changelogs/2.0.0/" class="md-tabs__link">
           
   
   
@@ -786,6 +786,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../app/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running an app
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../logger/" class="md-nav__link">
         
   
@@ -1058,6 +1086,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../changelogs/2.0.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2.0.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1570,15 +1626,19 @@
 
         <p>Available options to control the configuration of the project.</p>
 <ul>
-<li><code>FLUSH_STDOUT</code>: to force flushing the logger <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7.78 5.97a.75.75 0 0 0-1.06 0l-5.25 5.25a.75.75 0 0 0 0 1.06l5.25 5.25a.75.75 0 0 0 1.06-1.06L3.81 12.5h16.38l-3.97 3.97a.75.75 0 1 0 1.06 1.06l5.25-5.25a.75.75 0 0 0 0-1.06l-5.25-5.25a.75.75 0 1 0-1.06 1.06L20.19 11H3.81l3.97-3.97a.75.75 0 0 0 0-1.06"/></svg></span> <code>"FLUSH_STDOUT": False</code></li>
-<li><code>LOGGER_COLOR</code>: to color the logs by default when resetting the logger
-    <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7.78 5.97a.75.75 0 0 0-1.06 0l-5.25 5.25a.75.75 0 0 0 0 1.06l5.25 5.25a.75.75 0 0 0 1.06-1.06L3.81 12.5h16.38l-3.97 3.97a.75.75 0 1 0 1.06 1.06l5.25-5.25a.75.75 0 0 0 0-1.06l-5.25-5.25a.75.75 0 1 0-1.06 1.06L20.19 11H3.81l3.97-3.97a.75.75 0 0 0 0-1.06"/></svg></span> <code>"LOGGER_COLOR": True</code></li>
 <li><code>LOGGER_TIMESTAMP</code>: to timestamp the logs <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7.78 5.97a.75.75 0 0 0-1.06 0l-5.25 5.25a.75.75 0 0 0 0 1.06l5.25 5.25a.75.75 0 0 0 1.06-1.06L3.81 12.5h16.38l-3.97 3.97a.75.75 0 1 0 1.06 1.06l5.25-5.25a.75.75 0 0 0 0-1.06l-5.25-5.25a.75.75 0 1 0-1.06 1.06L20.19 11H3.81l3.97-3.97a.75.75 0 0 0 0-1.06"/></svg></span> <code>"LOGGER_TIMESTAMP": True</code></li>
-<li><code>CHECK_MODULES</code>: to check modules in requirements.txt are present in the current environment
-    when starting the OneCode application <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7.78 5.97a.75.75 0 0 0-1.06 0l-5.25 5.25a.75.75 0 0 0 0 1.06l5.25 5.25a.75.75 0 0 0 1.06-1.06L3.81 12.5h16.38l-3.97 3.97a.75.75 0 1 0 1.06 1.06l5.25-5.25a.75.75 0 0 0 0-1.06l-5.25-5.25a.75.75 0 1 0-1.06 1.06L20.19 11H3.81l3.97-3.97a.75.75 0 0 0 0-1.06"/></svg></span> <code>"CHECK_MODULES": True</code></li>
-<li><code>CLOUD_ENV</code>: used by OneCode Cloud to identify cloud env
-    typically to handle code using display <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7.78 5.97a.75.75 0 0 0-1.06 0l-5.25 5.25a.75.75 0 0 0 0 1.06l5.25 5.25a.75.75 0 0 0 1.06-1.06L3.81 12.5h16.38l-3.97 3.97a.75.75 0 1 0 1.06 1.06l5.25-5.25a.75.75 0 0 0 0-1.06l-5.25-5.25a.75.75 0 1 0-1.06 1.06L20.19 11H3.81l3.97-3.97a.75.75 0 0 0 0-1.06"/></svg></span> <code>"CLOUD_ENV": False</code></li>
+<li><code>CLOUD_ENV</code>: set to True by OneCode Cloud when it runs the app, so that app code can tell it
+    runs on the Cloud (e.g. to skip opening a display) <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7.78 5.97a.75.75 0 0 0-1.06 0l-5.25 5.25a.75.75 0 0 0 0 1.06l5.25 5.25a.75.75 0 0 0 1.06-1.06L3.81 12.5h16.38l-3.97 3.97a.75.75 0 1 0 1.06 1.06l5.25-5.25a.75.75 0 0 0 0-1.06l-5.25-5.25a.75.75 0 1 0-1.06 1.06L20.19 11H3.81l3.97-3.97a.75.75 0 0 0 0-1.06"/></svg></span>
+    <code>"CLOUD_ENV": False</code></li>
 </ul>
+<div class="admonition example">
+<p class="admonition-title">Example</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">onecode</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConfigOption</span><span class="p">,</span> <span class="n">Project</span>
+
+<span class="k">if</span> <span class="n">Project</span><span class="p">()</span><span class="o">.</span><span class="n">get_config</span><span class="p">(</span><span class="n">ConfigOption</span><span class="o">.</span><span class="n">CLOUD_ENV</span><span class="p">):</span>
+    <span class="o">...</span>  <span class="c1"># running on OneCode Cloud</span>
+</code></pre></div>
+</div>
 
 
 
@@ -1683,11 +1743,11 @@
 <ul>
 <li><code>ONECODE_PROJECT_DATA</code>: use this variable to overwrite default data location
 <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7.78 5.97a.75.75 0 0 0-1.06 0l-5.25 5.25a.75.75 0 0 0 0 1.06l5.25 5.25a.75.75 0 0 0 1.06-1.06L3.81 12.5h16.38l-3.97 3.97a.75.75 0 1 0 1.06 1.06l5.25-5.25a.75.75 0 0 0 0-1.06l-5.25-5.25a.75.75 0 1 0-1.06 1.06L20.19 11H3.81l3.97-3.97a.75.75 0 0 0 0-1.06"/></svg></span> <code>"ONECODE_PROJECT_DATA"</code></li>
-<li><code>ONECODE_CONFIG_FILE</code>: name of the file containing OneCode project configurations
-<span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7.78 5.97a.75.75 0 0 0-1.06 0l-5.25 5.25a.75.75 0 0 0 0 1.06l5.25 5.25a.75.75 0 0 0 1.06-1.06L3.81 12.5h16.38l-3.97 3.97a.75.75 0 1 0 1.06 1.06l5.25-5.25a.75.75 0 0 0 0-1.06l-5.25-5.25a.75.75 0 1 0-1.06 1.06L20.19 11H3.81l3.97-3.97a.75.75 0 0 0 0-1.06"/></svg></span> <code>".onecode.json"</code></li>
-<li><code>ONECODE_LOGGER_NAME</code>: base logger name to avoid logging conflict with other loggers
-<span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7.78 5.97a.75.75 0 0 0-1.06 0l-5.25 5.25a.75.75 0 0 0 0 1.06l5.25 5.25a.75.75 0 0 0 1.06-1.06L3.81 12.5h16.38l-3.97 3.97a.75.75 0 1 0 1.06 1.06l5.25-5.25a.75.75 0 0 0 0-1.06l-5.25-5.25a.75.75 0 1 0-1.06 1.06L20.19 11H3.81l3.97-3.97a.75.75 0 0 0 0-1.06"/></svg></span> <code>|OneCode|</code></li>
 </ul>
+<p>Configuration options can also be set from the environment: <code>ONECODE_CONFIG_&lt;OPTION&gt;</code> sets
+a string option and <code>ONECODE_FLAG_&lt;OPTION&gt;</code> a boolean one
+(e.g. <code>ONECODE_FLAG_LOGGER_TIMESTAMP=0</code>).
+See <a class="autorefs autorefs-internal" href="#onecode.base.enums.ConfigOption">ConfigOption</a>.</p>
 
 
 
@@ -1809,27 +1869,22 @@ filter file selection within the Open File Dialog. File filters are a Tuple made
     graphical user interface <span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M7.78 5.97a.75.75 0 0 0-1.06 0l-5.25 5.25a.75.75 0 0 0 0 1.06l5.25 5.25a.75.75 0 0 0 1.06-1.06L3.81 12.5h16.38l-3.97 3.97a.75.75 0 1 0 1.06 1.06l5.25-5.25a.75.75 0 0 0 0-1.06l-5.25-5.25a.75.75 0 1 0-1.06 1.06L20.19 11H3.81l3.97-3.97a.75.75 0 0 0 0-1.06"/></svg></span> <code>"_build_gui"</code></li>
 </ul>
 <p>These modes correspond to the function names of the Input/Output Element objects (e.g.
-<code>InputElement._execute()</code>). Therefore you can easily extend Input/Output Element with new modes
-by simply implement new methods in a derived class and set the mode to it.</p>
+<code>InputElement._execute()</code>). Therefore you can extend an element with a new mode by
+implementing a new method in a derived class and setting the mode to its name.</p>
 <div class="admonition example">
 <p class="admonition-title">Example</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">onecode</span><span class="w"> </span><span class="kn">import</span> <span class="n">InputElement</span><span class="p">,</span> <span class="n">process_call_graph</span><span class="p">,</span> <span class="n">Project</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">onecode</span><span class="w"> </span><span class="kn">import</span> <span class="n">Project</span><span class="p">,</span> <span class="n">TextInput</span>
 
 
-<span class="k">class</span><span class="w"> </span><span class="nc">MyElement</span><span class="p">(</span><span class="n">InputElement</span><span class="p">):</span>
-    <span class="c1"># ... inherit InputElement methods as needed</span>
-
+<span class="k">class</span><span class="w"> </span><span class="nc">MyTextInput</span><span class="p">(</span><span class="n">TextInput</span><span class="p">):</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_my_new_mode</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
-        <span class="c1"># implement the gist of your new mode here</span>
-        <span class="c1"># ...</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">do_my_new_mode</span><span class="p">(</span><span class="n">onecode_project_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-    <span class="n">Project</span><span class="p">()</span><span class="o">.</span><span class="n">mode</span> <span class="o">=</span> <span class="s1">'_my_new_mode'</span>
-    <span class="n">result</span> <span class="o">=</span> <span class="n">process_call_graph</span><span class="p">(</span><span class="n">onecode_project_path</span><span class="p">)</span>
-
-    <span class="c1"># do something with result</span>
-    <span class="c1"># ...</span>
+<span class="n">Project</span><span class="p">()</span><span class="o">.</span><span class="n">mode</span> <span class="o">=</span> <span class="s1">'_my_new_mode'</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">MyTextInput</span><span class="p">(</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'World'</span><span class="p">)())</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">Output</span><pre><span></span><code><span class="p">(</span><span class="s1">'name'</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
 </code></pre></div>
 </div>
 
