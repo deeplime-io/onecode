@@ -9,7 +9,7 @@ OneCode is open source under the MIT license and is maintained by DeepLime, not 
 | 1.3.x   | Until 30 June 2027 |
 | < 1.3   | None. Upgrade to the latest 1.3.x. |
 
-1.3.0 is the last 1.x feature release. Fixes ship as 1.3.x patch releases.
+1.3.1 is the last 1.x feature release. Fixes ship as 1.3.x patch releases.
 
 ## Reporting a vulnerability
 
