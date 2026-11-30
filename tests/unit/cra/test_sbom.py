@@ -155,7 +155,7 @@ datatest = { version = ">=0.11.1,<1", optional = true }
         self.assertIn("pyarrow", names)
         self.assertNotIn("pytest", names)
         self.assertNotIn("mkdocs", names)
-        self.assertEqual(version, "1.3.0")
+        self.assertEqual(version, "1.3.1")
 
 
 class ReleaseAssetTest(unittest.TestCase):

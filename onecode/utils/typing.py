@@ -36,6 +36,14 @@ def is_type(
             return True
         return all(is_type(item, args[0]) for item in obj)
 
+    # PEP 484 numeric tower, as typeguard did before 1.3.0:
+    # an int is accepted where a float is expected, an int or a float where a complex is.
+    if t is float:
+        return isinstance(obj, (int, float))
+
+    if t is complex:
+        return isinstance(obj, (int, float, complex))
+
     try:
         return isinstance(obj, t)
     except TypeError:

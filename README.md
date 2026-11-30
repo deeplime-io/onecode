@@ -12,7 +12,7 @@
 
 ---
 
-> **1.x is in maintenance.** 1.3.0 is the last 1.x feature release and the last one for the legacy OneCode Cloud.
+> **1.x is in maintenance.** 1.3.1 is the last 1.x release and the last one for the legacy OneCode Cloud.
 > The 1.3.x line receives security fixes only, until 30 June 2027. See [SECURITY.md](https://github.com/deeplime-io/onecode/security/policy).
 
 OneCode, your gateway to Python application deployment on the Cloud!
