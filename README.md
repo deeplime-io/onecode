@@ -206,6 +206,23 @@ until dynamic `optional` are supported again.
 * **Attribute `count`**: we go back-and-forth with this one on bringing this one to the Cloud. In the meantime, switch back to non-dynamic elements, e.g. multiple dropdown, text input collecting list of values, etc.
 
 
+## :hammer_and_wrench: Developing OneCode
+
+The library itself is a [uv](https://docs.astral.sh/uv/) project: `pyproject.toml` is a standard `[project]` table
+and `uv.lock` pins the development environment.
+
+```bash
+uv sync                                   # library, tests and ruff in .venv
+uv run pytest tests -n auto
+uv run ruff check .
+uv run --group docs mkdocs serve          # documentation
+```
+
+A release is published by creating a GitHub release whose tag is the version in `pyproject.toml`
+(and `onecode.__version__`), e.g. `2.0.0`. The [publish workflow](https://github.com/deeplime-io/onecode/blob/2.x/.github/workflows/publish.yml)
+builds it and uploads it to PyPI with attestations.
+
+
 ## :wave: Getting Help
 
 Security reports go through [private vulnerability reporting](https://github.com/deeplime-io/onecode/security/advisories/new). See [SECURITY.md](https://github.com/deeplime-io/onecode/security/policy). Security fixes are published for the latest 2.x release, and for the 1.3.x line until 30 June 2027.

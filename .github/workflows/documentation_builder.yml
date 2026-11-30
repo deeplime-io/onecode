@@ -20,15 +20,14 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.11"
+          python-version: "3.13"
 
       - name: Install Python libraries
         run: |
-          python -m pip install --upgrade pip
-          pip install -e .[docs]
+          uv sync --locked --no-dev --group docs
 
       - name: Setup doc deploy
         run: |
@@ -40,9 +39,9 @@ jobs:
           if [[ ${{github.event_name}} == "release" ]]
           then
             echo "Deploy doc for release: ${{ github.event.release.tag_name }}"
-            mike deploy --push --alias-type=redirect --update-aliases ${{ github.event.release.tag_name }} latest || mike deploy --push ${{ github.event.release.tag_name }}
-            mike set-default --push latest
+            uv run --no-sync mike deploy --push --alias-type=redirect --update-aliases ${{ github.event.release.tag_name }} latest || uv run --no-sync mike deploy --push ${{ github.event.release.tag_name }}
+            uv run --no-sync mike set-default --push latest
           else
             echo "Deploy doc for main"
-            mike deploy --push dev
+            uv run --no-sync mike deploy --push dev
           fi
