@@ -385,3 +385,15 @@ def test_number_input_dependencies():
     )
 
     assert set(widget.dependencies()) == {"df1"}
+
+
+def test_load_then_execute_integer_parameter_number_input():
+    Project().mode = Mode.LOAD_THEN_EXECUTE
+    Project().data = {"numberinput": 20}
+
+    widget = NumberInput(
+        key="NumberInput",
+        value=5.5
+    )
+
+    assert widget() == 20
