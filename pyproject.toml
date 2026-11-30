@@ -1,19 +1,16 @@
-[tool.poetry]
+[project]
 name = "onecode"
 version = "2.0.0rc3"
 description = "Python skeleton and library for OneCode projects"
 readme = "README.md"
-authors = ["DeepLime <contact@deeplime.io>"]
+authors = [{ name = "DeepLime", email = "contact@deeplime.io" }]
 license = "MIT"
+license-files = ["LICENSE", "onecode/pycg/LICENCE"]
 keywords = ["onecode", "share", "deploy", "cloud"]
-homepage = "https://github.com/deeplime-io/onecode"
-repository = "https://github.com/deeplime-io/onecode"
-documentation = "https://deeplime-io.github.io/onecode"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
   "Intended Audience :: End Users/Desktop",
-  "License :: OSI Approved :: MIT License",
   "Natural Language :: English",
   "Operating System :: Unix",
   "Operating System :: Microsoft :: Windows",
@@ -26,61 +23,55 @@ classifiers = [
   "Topic :: Scientific/Engineering",
   "Topic :: Software Development :: Code Generators",
 ]
+requires-python = ">=3.11,<3.15"
+dependencies = [
+  "filelock>=3.30,<5",
+  "pandas>=2.3,<4",
+  "pyarrow>=22,<26",
+  "pydash>=7,<9",
+  "python-slugify>=8,<10",
+  # cli
+  "yaspin>=3,<4",
+]
 
-[tool.poetry.urls]
+[project.urls]
+Homepage = "https://github.com/deeplime-io/onecode"
+Repository = "https://github.com/deeplime-io/onecode"
+Documentation = "https://deeplime-io.github.io/onecode"
 SBOM = "https://github.com/deeplime-io/onecode/releases/latest"
 
-[tool.poetry.dependencies]
-python = ">=3.11, <3.15"
-filelock = ">=3.30,<5"
-pandas = ">=2.3,<4"
-pyarrow = ">=22,<26"
-pydash = ">=7,<9"
-python-slugify = ">=8,<10"
+[project.scripts]
+onecode-build = "onecode.cli.build:main"
+onecode-create = "onecode.cli.create:main"
+onecode-extract = "onecode.cli.extract:main"
+onecode-require = "onecode.cli.require:main"
 
-# cli
-yaspin = ">=3,<4"
-
-# docs
-griffe = { version = ">=2,<3", optional = true }
-mike = { version = ">=2,<3", optional = true }
-mkdocs = { version = ">=1.6,<2", optional = true }
-mkdocs-material = { version = ">=9.7.7,<10", optional = true }
-mkdocstrings = { version = ">=1,<2", optional = true }
-mkdocstrings-python = { version = ">=2,<3", optional = true }
-
-# developer
-datatest = { version = ">=0.11.1,<1", optional = true }
-pytest = { version = ">=9.0.3,<10", optional = true }
-pytest-cov = { version = ">=6,<8", optional = true }
-pytest-xdist = { version = ">=3.6,<4", optional = true }
-
-[tool.poetry.extras]
-developer = [
-  "datatest",
-  "pytest",
-  "pytest-cov",
-  "pytest-xdist",
+# Development only: not part of the published package.
+# `uv sync` installs the dev group; add `--group docs` for the documentation.
+[dependency-groups]
+dev = [
+  "datatest>=0.11.1,<1",
+  "pytest>=9.0.3,<10",
+  "pytest-cov>=6,<8",
+  "pytest-xdist>=3.6,<4",
+  "ruff>=0.17,<0.18",
 ]
-
 docs = [
-  "griffe",
-  "mike",
-  "mkdocs",
-  "mkdocs-material",
-  "mkdocstrings",
-  "mkdocstrings-python",
+  "griffe>=2,<3",
+  "mike>=2,<3",
+  "mkdocs>=1.6,<2",
+  "mkdocs-material>=9.7.7,<10",
+  "mkdocstrings>=1,<2",
+  "mkdocstrings-python>=2,<3",
 ]
-
-[tool.poetry.scripts]
-onecode-build = 'onecode.cli.build:main'
-onecode-create = 'onecode.cli.create:main'
-onecode-extract = 'onecode.cli.extract:main'
-onecode-require = 'onecode.cli.require:main'
 
 [build-system]
-requires = ["poetry-core>=1.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+# Flat layout: the package is ./onecode, not ./src/onecode.
+module-root = ""
 
 [tool.pytest.ini_options]
 # datatest 0.11's plugin probes pytest internals that moved in pytest 7+ and

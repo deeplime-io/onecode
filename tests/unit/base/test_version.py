@@ -9,4 +9,4 @@ import onecode
 def test_version():
     with open('../../../pyproject.toml', 'rb') as f:
         parsed_toml = tomllib.load(f)
-        assert onecode.__version__ == parsed_toml['tool']['poetry']['version']
+        assert onecode.__version__ == parsed_toml['project']['version']

@@ -147,6 +147,42 @@ datatest = { version = ">=0.11.1,<1", optional = true }
             written = build(path, Path(tmp))
             self.assertEqual(written.name, "onecode-1.2.2.cdx.json")
 
+    def test_project_table_ranges_are_kept_and_groups_are_omitted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "pyproject.toml"
+            path.write_text(
+                """
+[project]
+name = "onecode"
+version = "2.0.0"
+requires-python = ">=3.11,<3.15"
+dependencies = [
+  "pandas>=2.3,<4",
+  "python-slugify[unidecode] >= 8, < 10",
+  "pyarrow>=22,<26; python_version >= '3.11'",
+]
+
+[project.optional-dependencies]
+extra = ["numpy>=2"]
+
+[dependency-groups]
+dev = ["pytest>=9,<10"]
+""".strip(),
+            )
+            name, version, deps = runtime_dependencies(path)
+            self.assertEqual((name, version), ("onecode", "2.0.0"))
+            self.assertEqual(
+                deps,
+                [
+                    ("python", ">=3.11,<3.15"),
+                    ("pandas", ">=2.3,<4"),
+                    ("python-slugify", ">= 8, < 10"),
+                    ("pyarrow", ">=22,<26"),
+                ],
+            )
+            written = build(path, Path(tmp))
+            self.assertEqual(written.name, "onecode-2.0.0.cdx.json")
+
     def test_repository_pyproject_keeps_runtime_deps_only(self):
         root = Path(__file__).resolve().parents[3]
         _name, version, deps = runtime_dependencies(root / "pyproject.toml")
