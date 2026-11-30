@@ -218,6 +218,10 @@ uv run ruff check .
 uv run --group docs mkdocs serve          # documentation
 ```
 
+A release is published by creating a GitHub release whose tag is the version in `pyproject.toml`
+(and `onecode.__version__`), e.g. `2.0.0`. The [publish workflow](https://github.com/deeplime-io/onecode/blob/2.x/.github/workflows/publish.yml)
+builds it and uploads it to PyPI with attestations.
+
 
 ## :wave: Getting Help
 

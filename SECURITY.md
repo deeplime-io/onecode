@@ -27,3 +27,14 @@ If the vulnerability is actively exploited, DeepLime also reports it through the
 Issues labeled [`cra-vulnerability`](https://github.com/deeplime-io/onecode/issues?q=is%3Aissue+is%3Aopen+label%3Acra-vulnerability) are opened by the scheduled scan of release SBOMs. They record published advisories that intersect a released dependency range. They are not the channel for reporting a new vulnerability in OneCode.
 
 Each published GitHub release carries a CycloneDX file named `onecode-<version>.cdx.json`.
+
+## Provenance
+
+OneCode 2.x is uploaded to PyPI by the [publish workflow](https://github.com/deeplime-io/onecode/blob/2.x/.github/workflows/publish.yml) of this repository when a GitHub release is published, through PyPI trusted publishing: no PyPI token is stored anywhere. Each file on PyPI carries a [PEP 740](https://peps.python.org/pep-0740/) attestation that ties it to the workflow run and commit that built it. PyPI shows it on the file's page, and [`pypi-attestations`](https://pypi.org/project/pypi-attestations/) checks it:
+
+```bash
+pypi-attestations verify pypi --repository https://github.com/deeplime-io/onecode \
+  pypi:onecode-<version>-py3-none-any.whl
+```
+
+Releases up to 2.0.0rc2, the 1.x line included, were uploaded by hand and carry no attestation.
