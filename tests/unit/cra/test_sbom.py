@@ -191,7 +191,7 @@ dev = ["pytest>=9,<10"]
         self.assertIn("pyarrow", names)
         self.assertNotIn("pytest", names)
         self.assertNotIn("mkdocs", names)
-        self.assertEqual(version, "2.0.0rc3")
+        self.assertEqual(version, "2.0.0rc4")
 
 
 class ReleaseAssetTest(unittest.TestCase):
