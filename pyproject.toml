@@ -25,9 +25,9 @@ classifiers = [
 ]
 requires-python = ">=3.11,<3.15"
 dependencies = [
-  "filelock>=3.30,<5",
+  "filelock>=4.3,<5",
   "pandas>=2.3,<4",
-  "pyarrow>=22,<26",
+  "pyarrow>=23.0.1,<26",
   "pydash>=7,<9",
   "python-slugify>=8,<10",
   # cli
