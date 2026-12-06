@@ -1,6 +1,6 @@
 [project]
 name = "onecode"
-version = "2.0.0rc3"
+version = "2.0.0rc4"
 description = "Python skeleton and library for OneCode projects"
 readme = "README.md"
 authors = [{ name = "DeepLime", email = "contact@deeplime.io" }]
