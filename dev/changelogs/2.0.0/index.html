@@ -1647,6 +1647,11 @@
 <td>Least-privilege CI tokens</td>
 <td>The validation and changelog workflows give their <code>GITHUB_TOKEN</code> read access to the repository's contents only, as the documentation, publishing and vulnerability workflows already limit theirs.</td>
 </tr>
+<tr>
+<td>[No Ref]</td>
+<td>No known-vulnerable <code>filelock</code> or <code>pyarrow</code></td>
+<td>onecode requires <code>filelock&gt;=4.3</code> and <code>pyarrow&gt;=23.0.1</code>, the first releases with no published advisory. Older <code>filelock</code> releases have up to 44 advisories about locks shared with other local accounts (onecode uses <code>FileLock</code> only, to append to the output manifest); <code>pyarrow</code> 22 and 23.0.0 have a use-after-free in Arrow C++ (CVE-2026-25087).</td>
+</tr>
 </tbody>
 </table>
 <h2 id="new-features">New Features<a class="headerlink" href="#new-features" title="Permanent link">&para;</a></h2>
