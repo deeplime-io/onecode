@@ -1642,6 +1642,11 @@
 <td>Documentation of release candidates</td>
 <td>A pre-release's documentation is published under its own version, and <code>latest</code>, the default version of the documentation site, stays on the last release. Several releases published together no longer fail the documentation deploy.</td>
 </tr>
+<tr>
+<td>[No Ref]</td>
+<td>Least-privilege CI tokens</td>
+<td>The validation and changelog workflows give their <code>GITHUB_TOKEN</code> read access to the repository's contents only, as the documentation, publishing and vulnerability workflows already limit theirs.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="new-features">New Features<a class="headerlink" href="#new-features" title="Permanent link">&para;</a></h2>
