@@ -16,6 +16,9 @@ on:
     branches:
       - '*.x'
 
+permissions:
+  contents: read
+
 jobs:
   formatting:
     name: Check Formatting
